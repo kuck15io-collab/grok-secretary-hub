@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Grok Secretary Command Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --border: #243049;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 290px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 12px;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-title { font-weight: 700; font-size: 15px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .boss-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .agents-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .agent-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .agent-card:hover { border-color: var(--accent); }
+    .agent-name { font-weight: 600; font-size: 13px; }
+    .agent-desc { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      height: 58px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 860px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      font-size: 14px;
+    }
+    .msg.boss {
+      align-self: flex-end;
+      background: #1e293b;
+      border-color: #334155;
+    }
+    .msg.log {
+      font-size: 12px;
+      color: #93c5fd;
+      background: #0f172a;
+      border-style: dashed;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .input-wrap {
+      border-top: 1px solid var(--border);
+      background: var(--bg-panel);
+      padding: 10px 14px;
+    }
+    .attachments-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .att-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+    }
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      resize: none;
+      max-height: 140px;
+      min-height: 24px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .icon-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .icon-btn.recording {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #fff;
+    }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal input, .modal select {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #93c5fd;
+    }
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: -300px;
+        top: 0;
+        bottom: 0;
+        transition: 0.2s;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: inline-block; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div>
+        <div class="brand-title">Grok Secretary</div>
+        <div class="brand-sub">AI Executive Assistant</div>
+      </div>
+      <button class="btn" onclick="openSettings()">⚙️</button>
+    </div>
+
+    <div class="boss-card">
+      <div><strong>ท่านประธาน (Boss)</strong></div>
+      <div style="margin-top:4px;font-size:12px;color:var(--ok);">
+        <span class="status-dot" style="background:var(--ok);"></span>Online &amp; Ready
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);">
+      <span>ACTIVE TEAM MANAGERS</span>
+      <span>4 Agents</span>
+    </div>
+
+    <div class="agents-list">
+      <div class="agent-card" onclick="tagAgent('@FinanceMgr')">
+        <div class="agent-name"><span class="status-dot" style="background:#22c55e;"></span>@FinanceMgr</div>
+        <div class="agent-desc">Finance &amp; Trading • MT5/MQL5, Pine Script, Risk Mgmt</div>
+      </div>
+      <div class="agent-card" onclick="tagAgent('@TechMgr')">
+        <div class="agent-name"><span class="status-dot" style="background:#3b82f6;"></span>@TechMgr</div>
+        <div class="agent-desc">Tech &amp; Automation • Coding, APIs, Telegram, VPS</div>
+      </div>
+      <div class="agent-card" onclick="tagAgent('@CreativeMgr')">
+        <div class="agent-name"><span class="status-dot" style="background:#a855f7;"></span>@CreativeMgr</div>
+        <div class="agent-desc">Content &amp; Creative • TikTok/YT Scripts, Copywriting</div>
+      </div>
+      <div class="agent-card" onclick="tagAgent('@OpsMgr')">
+        <div class="agent-name"><span class="status-dot" style="background:#eab308;"></span>@OpsMgr</div>
+        <div class="agent-desc">Operations &amp; Lifestyle • Scheduling, Summaries, Travel</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v2.5 Live</span></div>
+          <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="quickCommandsPopup()">⚡ Quick Commands</button>
+        <button class="btn btn-primary" onclick="openSettings()">🔑 OpenRouter Key</button>
+      </div>
+    </header>
+
+    <div class="chat-area" id="chatArea">
+      <div class="msg">
+        <strong>Grok Secretary</strong> • <em>just now</em>
+        <br><br>สวัสดีครับท่านประธาน (Boss) Grok Secretary พร้อมรับคำสั่งและอำนวยการสั่งการทีมผู้จัดการทั้ง 4 ท่านแล้วครับ (@FinanceMgr, @TechMgr, @CreativeMgr, @OpsMgr)
+        <br><br>สามารถพิมพ์ พูดไมค์ หรือแนบไฟล์ภาพ/โค้ด/เอกสาร แล้วสั่งงานได้เลยครับ:
+        <div class="chips">
+          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5')">📈 วิเคราะห์ทองคำ XAUUSD</span>
+          <span class="chip" onclick="runQuick('เขียนสคริปต์ TikTok AI แนวเทรดและระบบอัตโนมัติ')">🎬 สคริปต์ TikTok AI</span>
+          <span class="chip" onclick="runQuick('สรุปกำหนดการและงานสำคัญสัปดาห์นี้')">📋 สรุปกำหนดการสัปดาห์นี้</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-wrap">
+      <div class="attachments-preview" id="attachmentsPreview"></div>
+      <div class="input-row">
+        <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
+        <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">📎</button>
+        <textarea id="promptInput" rows="1" placeholder="พิมพ์คำสั่งหรือเป้าหมายให้ Grok Secretary (ภาษาไทยหรืออังกฤษ)..." onkeydown="handleKeyDown(event)"></textarea>
+        <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">🎤</button>
+        <button class="btn btn-primary" onclick="sendCommand()">ส่ง ➤</button>
+      </div>
+      <div class="footer-bar">
+        <span id="statusText"><span class="status-dot" style="background:var(--warn);"></span>Using Local Mock / API Key needed</span>
+        <span id="modelText">Model: openrouter/free (OpenRouter)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ตั้งค่า OpenRouter + Live Model Dropdown -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">ตั้งค่า OpenRouter &amp; โมเดล (Live)</h3>
+        <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">🔄 อัปเดตรายชื่อสด</button>
+      </div>
+
+      <label style="font-size:12px;">OpenRouter API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-or-v1-..." />
+
+      <div class="filter-row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="freeOnlyCheck" checked onchange="renderModelDropdowns()" style="width:auto;" />
+          <span>กรองเฉพาะโมเดลฟรี ($0 / :free) สำหรับทดสอบ</span>
+        </label>
+        <span id="modelCountBadge" style="color:var(--ok);">พร้อมใช้งาน</span>
+      </div>
+
+      <label style="font-size:12px;">โมเดลหัวหน้าเลขา (Grok Secretary)</label>
+      <select id="leadModelSelect"></select>
+
+      <label style="font-size:12px;">โมเดลผู้จัดการสายงาน (@FinanceMgr / @TechMgr / @CreativeMgr / @OpsMgr)</label>
+      <select id="mgrModelSelect"></select>
+
+      <div id="liveFetchStatus" style="font-size:11px;color:var(--muted);"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+        <button class="btn" onclick="closeSettings()">ยกเลิก</button>
+        <button class="btn btn-primary" onclick="saveSettings()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AGENTS = {
+      '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงิน เทรด XAUUSD/Forex/Crypto, MQL5 EA, Pine Script และ Risk Management ตอบกระชับ ชัดเจน เป็นระบบ',
+      '@TechMgr': 'คุณคือ @TechMgr ผู้เชี่ยวชาญเขียนโค้ด Python/React/TypeScript/PowerShell, API/Webhook, Telegram Bot และ VPS ตอบตรงประเด็นพร้อมโค้ดที่ใช้งานได้',
+      '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญสคริปต์ TikTok/YouTube, คอนเทนต์, Copywriting และ Prompt ภาพ/วิดีโอ AI เขียนให้น่าสนใจตั้งแต่ต้น',
+      '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญจัดตารางงาน สรุปเอกสาร/ข้อมูล วางแผนการเดินทาง และงานจัดการทั่วไป สรุปเป็นหัวข้ออ่านง่าย'
+    };
+
+    const STARTER_FREE_MODELS = [
+      { id: 'openrouter/free', name: 'OpenRouter Free Auto Router (เลือกโมเดลฟรีให้อัตโนมัติ)', isFree: true, hasVision: true },
+      { id: 'google/gemma-4-31b-it:free', name: 'Google: Gemma 4 31B Instruct (free)', isFree: true, hasVision: true },
+      { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'NVIDIA: Nemotron 3.5 Super VL (free)', isFree: true, hasVision: true },
+      { id: 'nvidia/nemotron-3-ultra:free', name: 'NVIDIA: Nemotron 3 Ultra (free)', isFree: true, hasVision: false }
+    ];
+
+    let attachments = [];
+    let history = [];
+    let recognition = null;
+    let isRecording = false;
+    let cachedModels = [...STARTER_FREE_MODELS];
+
+    function loadConfig() {
+      const apiKey = localStorage.getItem('or_api_key') || '';
+      const leadModel = localStorage.getItem('or_lead_model') || 'openrouter/free';
+      const mgrModel = localStorage.getItem('or_mgr_model') || 'openrouter/free';
+      document.getElementById('apiKeyInput').value = apiKey;
+      document.getElementById('modelText').textContent = `Model: ${leadModel} (OpenRouter)`;
+      const statusEl = document.getElementById('statusText');
+      if (apiKey) {
+        statusEl.innerHTML = `<span class="status-dot" style="background:var(--ok);"></span>Connected to OpenRouter`;
+      } else {
+        statusEl.innerHTML = `<span class="status-dot" style="background:var(--warn);"></span>Using Local Mock / API Key needed`;
+      }
+      return { apiKey, leadModel, mgrModel };
+    }
+
+    async function fetchOpenRouterModels(force = false) {
+      const statusEl = document.getElementById('liveFetchStatus');
+      renderModelDropdowns();
+      if (!force && cachedModels.length > STARTER_FREE_MODELS.length) {
+        return;
+      }
+      statusEl.textContent = 'กำลังดึงรายชื่อโมเดลสดจาก OpenRouter...';
+      try {
+        const res = await fetch('https://openrouter.ai/api/v1/models');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const apiModels = (json.data || []).map(m => {
+          const promptPrice = parseFloat(m.pricing?.prompt ?? '1');
+          const compPrice = parseFloat(m.pricing?.completion ?? '1');
+          const isFree = m.id === 'openrouter/free' || m.id.endsWith(':free') || (promptPrice === 0 && compPrice === 0);
+          const hasVision = (m.architecture?.input_modalities || []).includes('image');
+          return {
+            id: m.id,
+            name: m.name || m.id,
+            isFree,
+            hasVision
+          };
+        });
+        if (apiModels.length > 0) {
+          const map = new Map();
+          for (const m of STARTER_FREE_MODELS) map.set(m.id, m);
+          for (const m of apiModels) map.set(m.id, m);
+          cachedModels = Array.from(map.values());
+          statusEl.textContent = `อัปเดตสดเมื่อ ${new Date().toLocaleTimeString('th-TH')} (${cachedModels.length} โมเดล)`;
+          renderModelDropdowns();
+        }
+      } catch (err) {
+        statusEl.textContent = `ดึงรายการสดไม่ได้ (${err.message}) ใช้รายการพร้อมเทสฟรีที่มีอยู่`;
+        renderModelDropdowns();
+      }
+    }
+
+    function renderModelDropdowns() {
+      const { leadModel, mgrModel } = loadConfig();
+      const freeOnly = document.getElementById('freeOnlyCheck').checked;
+      const badgeEl = document.getElementById('modelCountBadge');
+
+      let list = cachedModels.filter(m => !freeOnly || m.isFree);
+      if (list.length === 0) list = [...STARTER_FREE_MODELS];
+
+      list.sort((a, b) => {
+        if (a.id === 'openrouter/free') return -1;
+        if (b.id === 'openrouter/free') return 1;
+        if (a.isFree !== b.isFree) return a.isFree ? -1 : 1;
+        if (a.hasVision !== b.hasVision) return a.hasVision ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      badgeEl.textContent = `พร้อมใช้งาน ${list.length} โมเดล`;
+
+      const buildOptions = (selectedId) => {
+        const hasSelected = list.some(m => m.id === selectedId);
+        let html = '';
+        if (!hasSelected && selectedId) {
+          html += `<option value="${selectedId}" selected>${selectedId} (ค่าเดิม)</option>`;
+        }
+        html += list.map(m => {
+          const tagFree = m.isFree ? '[FREE] ' : '';
+          const tagVision = m.hasVision ? ' [👁️ Vision]' : '';
+          const sel = m.id === selectedId ? 'selected' : '';
+          return `<option value="${m.id}" ${sel}>${tagFree}${m.name}${tagVision} (${m.id})</option>`;
+        }).join('');
+        return html;
+      };
+
+      document.getElementById('leadModelSelect').innerHTML = buildOptions(leadModel);
+      document.getElementById('mgrModelSelect').innerHTML = buildOptions(mgrModel);
+    }
+
+    function openSettings() {
+      loadConfig();
+      document.getElementById('settingsModal').style.display = 'flex';
+      fetchOpenRouterModels(false);
+    }
+    function closeSettings() {
+      document.getElementById('settingsModal').style.display = 'none';
+    }
+    function saveSettings() {
+      localStorage.setItem('or_api_key', document.getElementById('apiKeyInput').value.trim());
+      localStorage.setItem('or_lead_model', document.getElementById('leadModelSelect').value || 'openrouter/free');
+      localStorage.setItem('or_mgr_model', document.getElementById('mgrModelSelect').value || 'openrouter/free');
+      loadConfig();
+      closeSettings();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function tagAgent(tag) {
+      const input = document.getElementById('promptInput');
+      if (!input.value.includes(tag)) {
+        input.value = `${tag} ${input.value}`.trimStart();
+      }
+      input.focus();
+      if (window.innerWidth <= 768) toggleSidebar();
+    }
+
+    function runQuick(text) {
+      document.getElementById('promptInput').value = text;
+      sendCommand();
+    }
+
+    function quickCommandsPopup() {
+      runQuick('ให้ @FinanceMgr วิเคราะห์ภาพรวมทองคำและจัดโครงสร้างความเสี่ยง แล้วส่งต่อให้ @OpsMgr สรุปเช็กลิสต์ก่อนเริ่มงาน');
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendCommand();
+      }
+    }
+
+    async function handleFilesSelected(e) {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        if (file.type.startsWith('image/')) {
+          const compressed = await compressImage(file);
+          attachments.push({ name: file.name, kind: 'image', dataUrl: compressed });
+        } else {
+          const text = await file.text();
+          attachments.push({ name: file.name, kind: 'text', text: text.slice(0, 12000) });
+        }
+      }
+      renderAttachments();
+      e.target.value = '';
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1024;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    function renderAttachments() {
+      const box = document.getElementById('attachmentsPreview');
+      box.innerHTML = attachments.map((a, idx) =>
+        `<span class="att-pill">${a.kind === 'image' ? '🖼️' : '📄'} ${a.name} <button onclick="removeAttachment(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></span>`
+      ).join('');
+    }
+
+    function removeAttachment(idx) {
+      attachments.splice(idx, 1);
+      renderAttachments();
+    }
+
+    function toggleVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const micBtn = document.getElementById('micBtn');
+      if (!SpeechRec) {
+        alert('อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ Web Speech API โดยตรง สามารถกดปุ่มไมโครโฟนบนแป้นพิมพ์มือถือเพื่อพิมพ์ด้วยเสียงแทนได้ครับ');
+        return;
+      }
+      if (isRecording && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRec();
+      recognition.lang = 'th-TH';
+      recognition.interimResults = true;
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('recording');
+      };
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results).map(r => r[0].transcript).join('');
+        document.getElementById('promptInput').value = transcript;
+      };
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+      };
+      recognition.onerror = () => {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+      };
+      recognition.start();
+    }
+
+    function appendMessage(html, cls = '') {
+      const area = document.getElementById('chatArea');
+      const div = document.createElement('div');
+      div.className = `msg ${cls}`;
+      div.innerHTML = html;
+      area.appendChild(div);
+      area.scrollTop = area.scrollHeight;
+      return div;
+    }
+
+    async function callOpenRouter(apiKey, model, messages) {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+          'HTTP-Referer': location.origin,
+          'X-Title': 'Grok Secretary Command Hub'
+        },
+        body: JSON.stringify({ model, messages })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`OpenRouter Error (${res.status}): ${errText}`);
+      }
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || '';
+    }
+
+    function buildUserContent(text, currentAttachments) {
+      const parts = [];
+      let combinedText = text || 'ช่วยตรวจสอบไฟล์ที่แนบมา';
+      for (const att of currentAttachments) {
+        if (att.kind === 'text') {
+          combinedText += `\n\n--- ไฟล์แนบ: ${att.name} ---\n${att.text}`;
+        }
+      }
+      parts.push({ type: 'text', text: combinedText });
+      for (const att of currentAttachments) {
+        if (att.kind === 'image') {
+          parts.push({ type: 'image_url', image_url: { url: att.dataUrl } });
+        }
+      }
+      return parts;
+    }
+
+    async function sendCommand() {
+      const inputEl = document.getElementById('promptInput');
+      const text = inputEl.value.trim();
+      if (!text && attachments.length === 0) return;
+
+      const { apiKey, leadModel, mgrModel } = loadConfig();
+      const currentAtts = [...attachments];
+      const attNames = currentAtts.map(a => a.name).join(', ');
+
+      appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
+
+      inputEl.value = '';
+      attachments = [];
+      renderAttachments();
+
+      if (!apiKey) {
+        appendMessage(`<strong>Grok Secretary</strong><br>ยังไม่ได้กรอก <strong>OpenRouter Key</strong> ครับ กดปุ่ม <strong>🔑 OpenRouter Key</strong> ด้านบนขวาเพื่อเชื่อมต่อโมเดลและสั่งงานทีมผู้จัดการได้ทันทีครับ`);
+        return;
+      }
+
+      const logEl = appendMessage(`<strong>[Grok Secretary]</strong> กำลังวิเคราะห์คำสั่งและกระจายงานให้ทีมผู้จัดการ...`, 'log');
+
+      try {
+        const recentHistory = history.slice(-6);
+        const routerPrompt = `คุณคือ Grok Secretary หัวหน้าเลขา AI ของท่านประธาน (Boss)
+จงเลือกผู้จัดการที่ต้องรับผิดชอบงานนี้จากรายการต่อไปนี้:
+- @FinanceMgr (การเงิน, เทรด, MQL5, Pine Script, Risk)
+- @TechMgr (โค้ด, API, บอท, VPS, Automation)
+- @CreativeMgr (สคริปต์ TikTok/YT, คอนเทนต์, Copywriting, Prompt AI)
+- @OpsMgr (ตารางงาน, สรุปเอกสาร, แผนเดินทาง, งานทั่วไป)
+
+ตอบกลับเป็น JSON เท่านั้น ในรูปแบบ:
+{"delegates":["@FinanceMgr"],"brief":"สรุปงานย่อยสั้นๆ สำหรับผู้จัดการ"}`;
+
+        const routeRaw = await callOpenRouter(apiKey, leadModel, [
+          { role: 'system', content: routerPrompt },
+          ...recentHistory,
+          { role: 'user', content: text || `วิเคราะห์ไฟล์: ${attNames}` }
+        ]);
+
+        let plan = { delegates: ['@OpsMgr'], brief: text || `วิเคราะห์ไฟล์: ${attNames}` };
+        const jsonMatch = routeRaw.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          plan = JSON.parse(jsonMatch[0]);
+        }
+
+        const targets = (plan.delegates || ['@OpsMgr']).filter(d => AGENTS[d]).slice(0, 3);
+        if (targets.length === 0) targets.push('@OpsMgr');
+
+        logEl.innerHTML = `<strong>[Grok Secretary -> ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
+
+        const subResults = [];
+        for (const agentTag of targets) {
+          const stepEl = appendMessage(`<strong>[${agentTag}]</strong> กำลังประมวลผลงาน...`, 'log');
+          const contentPayload = buildUserContent(`${plan.brief}\nคำสั่งต้นฉบับ: ${text}`, currentAtts);
+          const reply = await callOpenRouter(apiKey, mgrModel, [
+            { role: 'system', content: AGENTS[agentTag] },
+            { role: 'user', content: contentPayload }
+          ]);
+          stepEl.innerHTML = `<strong>${agentTag}</strong><br>${escapeHtml(reply)}`;
+          subResults.push({ agent: agentTag, output: reply });
+        }
+
+        const finalSummary = await callOpenRouter(apiKey, leadModel, [
+          { role: 'system', content: 'คุณคือ Grok Secretary สรุปรายงานการทำงานของทีมผู้จัดการให้ท่านประธาน (Boss) อย่างกระชับ ชัดเจน และเป็นระบบ' },
+          { role: 'user', content: `คำสั่งของท่านประธาน: ${text}\n\nผลลัพธ์จากทีมผู้จัดการ:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}` }
+        ]);
+
+        appendMessage(`<strong>Grok Secretary (สรุปรายงาน)</strong><br>${escapeHtml(finalSummary)}`);
+        history.push({ role: 'user', content: text || attNames });
+        history.push({ role: 'assistant', content: finalSummary });
+      } catch (err) {
+        logEl.innerHTML = `<strong>[ระบบแจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>
