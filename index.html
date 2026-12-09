@@ -19,6 +19,7 @@
       --accent: #3b82f6;
       --ok: #22c55e;
       --warn: #eab308;
+      --line: #06c755;
     }
     * { box-sizing: border-box; }
     body {
@@ -112,6 +113,12 @@
       color: #fff;
       font-weight: 600;
     }
+    .btn-line {
+      background: var(--line);
+      border-color: var(--line);
+      color: #fff;
+      font-weight: 600;
+    }
     .chat-area {
       flex: 1;
       overflow-y: auto;
@@ -140,6 +147,13 @@
       color: #93c5fd;
       background: #0f172a;
       border-style: dashed;
+    }
+    .msg-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .chip {
@@ -213,11 +227,13 @@
       font-size: 11px;
       color: var(--muted);
       margin-top: 6px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.75);
       display: none;
       align-items: center;
       justify-content: center;
@@ -226,7 +242,9 @@
     }
     .modal {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
+      max-height: 90dvh;
+      overflow-y: auto;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -295,7 +313,7 @@
       </div>
       <div class="agent-card" onclick="tagAgent('@TechMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#3b82f6;"></span>@TechMgr</div>
-        <div class="agent-desc">Tech &amp; Automation • Coding, APIs, Telegram, VPS</div>
+        <div class="agent-desc">Tech &amp; Automation • Coding, APIs, Telegram, LINE, VPS</div>
       </div>
       <div class="agent-card" onclick="tagAgent('@CreativeMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#a855f7;"></span>@CreativeMgr</div>
@@ -313,23 +331,24 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v2.5 Live</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v2.6 LINE</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="btn" onclick="quickCommandsPopup()">⚡ Quick Commands</button>
-        <button class="btn btn-primary" onclick="openSettings()">🔑 OpenRouter Key</button>
+        <button class="btn btn-line" onclick="testLineConnection()">📲 เทส LINE</button>
+        <button class="btn btn-primary" onclick="openSettings()">🔑 ตั้งค่า API / LINE</button>
       </div>
     </header>
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> • <em>just now</em>
-        <br><br>สวัสดีครับท่านประธาน (Boss) Grok Secretary พร้อมรับคำสั่งและอำนวยการสั่งการทีมผู้จัดการทั้ง 4 ท่านแล้วครับ (@FinanceMgr, @TechMgr, @CreativeMgr, @OpsMgr)
-        <br><br>สามารถพิมพ์ พูดไมค์ หรือแนบไฟล์ภาพ/โค้ด/เอกสาร แล้วสั่งงานได้เลยครับ:
+        <strong>Grok Secretary</strong> • <em>พร้อมเชื่อมต่อ LINE</em>
+        <br><br>สวัสดีครับท่านประธาน (Boss) ระบบพร้อมรับคำสั่งจากทีมผู้จัดการทั้ง 4 ท่าน และส่งสรุปรายงานเข้า LINE ของท่านประธานแล้วครับ
+        <br><br>1. กดปุ่ม <strong>🔑 ตั้งค่า API / LINE</strong> ด้านบนขวา เพื่อใส่ <strong>LINE Channel Access Token</strong> และ <strong>User ID (U...)</strong>
+        <br>2. กดปุ่ม <strong>📲 เทส LINE</strong> เพื่อทดสอบส่งข้อความเข้าแชท LINE ทันทีครับ
         <div class="chips">
-          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5')">📈 วิเคราะห์ทองคำ XAUUSD</span>
+          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">📈 วิเคราะห์ทอง + ส่งเข้าไลน์</span>
           <span class="chip" onclick="runQuick('เขียนสคริปต์ TikTok AI แนวเทรดและระบบอัตโนมัติ')">🎬 สคริปต์ TikTok AI</span>
           <span class="chip" onclick="runQuick('สรุปกำหนดการและงานสำคัญสัปดาห์นี้')">📋 สรุปกำหนดการสัปดาห์นี้</span>
         </div>
@@ -341,13 +360,14 @@
       <div class="input-row">
         <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
         <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">📎</button>
-        <textarea id="promptInput" rows="1" placeholder="พิมพ์คำสั่งหรือเป้าหมายให้ Grok Secretary (ภาษาไทยหรืออังกฤษ)..." onkeydown="handleKeyDown(event)"></textarea>
+        <textarea id="promptInput" rows="1" placeholder="พิมพ์คำสั่งหรือเป้าหมายให้ Grok Secretary (เพิ่มคำว่า 'ส่งเข้าไลน์' เพื่อส่งแจ้งเตือนอัตโนมัติ)..." onkeydown="handleKeyDown(event)"></textarea>
         <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">🎤</button>
         <button class="btn btn-primary" onclick="sendCommand()">ส่ง ➤</button>
       </div>
       <div class="footer-bar">
-        <span id="statusText"><span class="status-dot" style="background:var(--warn);"></span>Using Local Mock / API Key needed</span>
-        <span id="modelText">Model: openrouter/free (OpenRouter)</span>
+        <span id="statusText"><span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed</span>
+        <span id="lineStatusText"><span class="status-dot" style="background:var(--warn);"></span>LINE: ยังไม่ตั้งค่า</span>
+        <span id="modelText">Model: openrouter/free</span>
       </div>
     </div>
   </div>
@@ -355,8 +375,8 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="margin:0;">ตั้งค่า OpenRouter &amp; โมเดล (Live)</h3>
-        <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">🔄 อัปเดตรายชื่อสด</button>
+        <h3 style="margin:0;">ตั้งค่า OpenRouter &amp; LINE</h3>
+        <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">🔄 อัปเดตโมเดลสด</button>
       </div>
 
       <label style="font-size:12px;">OpenRouter API Key</label>
@@ -365,7 +385,7 @@
       <div class="filter-row">
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
           <input type="checkbox" id="freeOnlyCheck" checked onchange="renderModelDropdowns()" style="width:auto;" />
-          <span>กรองเฉพาะโมเดลฟรี ($0 / :free) สำหรับทดสอบ</span>
+          <span>กรองเฉพาะโมเดลฟรี ($0 / :free)</span>
         </label>
         <span id="modelCountBadge" style="color:var(--ok);">พร้อมใช้งาน</span>
       </div>
@@ -378,9 +398,21 @@
 
       <div id="liveFetchStatus" style="font-size:11px;color:var(--muted);"></div>
 
+      <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;" />
+      <div style="font-weight:700;font-size:13px;color:var(--line);">เชื่อมต่อ LINE Messaging API</div>
+
+      <label style="font-size:12px;">LINE Channel Access Token (จากแท็บ Messaging API > Issue)</label>
+      <input type="password" id="lineTokenInput" placeholder="วาง Channel access token ยาวๆ..." />
+
+      <label style="font-size:12px;">LINE User ID ของท่านประธาน (จากแท็บ Basic settings ขึ้นต้นด้วย U...)</label>
+      <input type="text" id="lineTargetInput" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+
+      <label style="font-size:12px;">Webhook / Proxy URL (เผื่อใช้ส่งผ่าน Apps Script กรณีติด CORS — ปล่อยว่างได้)</label>
+      <input type="text" id="lineProxyInput" placeholder="https://script.google.com/macros/s/.../exec (ไม่บังคับ)" />
+
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
         <button class="btn" onclick="closeSettings()">ยกเลิก</button>
-        <button class="btn btn-primary" onclick="saveSettings()">บันทึก</button>
+        <button class="btn btn-primary" onclick="saveSettings()">บันทึกทั้งหมด</button>
       </div>
     </div>
   </div>
@@ -388,7 +420,7 @@
   <script>
     const AGENTS = {
       '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงิน เทรด XAUUSD/Forex/Crypto, MQL5 EA, Pine Script และ Risk Management ตอบกระชับ ชัดเจน เป็นระบบ',
-      '@TechMgr': 'คุณคือ @TechMgr ผู้เชี่ยวชาญเขียนโค้ด Python/React/TypeScript/PowerShell, API/Webhook, Telegram Bot และ VPS ตอบตรงประเด็นพร้อมโค้ดที่ใช้งานได้',
+      '@TechMgr': 'คุณคือ @TechMgr ผู้เชี่ยวชาญเขียนโค้ด Python/React/TypeScript/PowerShell, API/Webhook, Telegram/LINE Bot และ VPS ตอบตรงประเด็นพร้อมโค้ดที่ใช้งานได้',
       '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญสคริปต์ TikTok/YouTube, คอนเทนต์, Copywriting และ Prompt ภาพ/วิดีโอ AI เขียนให้น่าสนใจตั้งแต่ต้น',
       '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญจัดตารางงาน สรุปเอกสาร/ข้อมูล วางแผนการเดินทาง และงานจัดการทั่วไป สรุปเป็นหัวข้ออ่านง่าย'
     };
@@ -405,28 +437,100 @@
     let recognition = null;
     let isRecording = false;
     let cachedModels = [...STARTER_FREE_MODELS];
+    let savedMessages = [];
 
     function loadConfig() {
       const apiKey = localStorage.getItem('or_api_key') || '';
       const leadModel = localStorage.getItem('or_lead_model') || 'openrouter/free';
       const mgrModel = localStorage.getItem('or_mgr_model') || 'openrouter/free';
+      const lineToken = localStorage.getItem('or_line_token') || '';
+      const lineTarget = localStorage.getItem('or_line_target') || '';
+      const lineProxy = localStorage.getItem('or_line_proxy') || '';
+
       document.getElementById('apiKeyInput').value = apiKey;
-      document.getElementById('modelText').textContent = `Model: ${leadModel} (OpenRouter)`;
+      document.getElementById('lineTokenInput').value = lineToken;
+      document.getElementById('lineTargetInput').value = lineTarget;
+      document.getElementById('lineProxyInput').value = lineProxy;
+      document.getElementById('modelText').textContent = `Model: ${leadModel}`;
+
       const statusEl = document.getElementById('statusText');
-      if (apiKey) {
-        statusEl.innerHTML = `<span class="status-dot" style="background:var(--ok);"></span>Connected to OpenRouter`;
-      } else {
-        statusEl.innerHTML = `<span class="status-dot" style="background:var(--warn);"></span>Using Local Mock / API Key needed`;
+      statusEl.innerHTML = apiKey
+        ? `<span class="status-dot" style="background:var(--ok);"></span>OpenRouter Connected`
+        : `<span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed`;
+
+      const lineEl = document.getElementById('lineStatusText');
+      lineEl.innerHTML = (lineToken && lineTarget)
+        ? `<span class="status-dot" style="background:var(--line);"></span>LINE Ready (${lineTarget.slice(0, 6)}...)`
+        : `<span class="status-dot" style="background:var(--warn);"></span>LINE: ยังไม่ตั้งค่า`;
+
+      return { apiKey, leadModel, mgrModel, lineToken, lineTarget, lineProxy };
+    }
+
+    async function sendToLine(text) {
+      const { lineToken, lineTarget, lineProxy } = loadConfig();
+      if (!lineToken || !lineTarget) {
+        throw new Error('กรุณากดปุ่ม "🔑 ตั้งค่า API / LINE" แล้วกรอก LINE Channel Access Token และ User ID ก่อนครับ');
       }
-      return { apiKey, leadModel, mgrModel };
+      const payload = {
+        to: lineTarget,
+        messages: [{ type: 'text', text: String(text).slice(0, 4900) }]
+      };
+
+      if (lineProxy) {
+        const res = await fetch(lineProxy, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'push_line', lineToken, ...payload })
+        });
+        if (!res.ok) throw new Error(`Proxy Error (${res.status})`);
+        return true;
+      }
+
+      const res = await fetch('https://api.line.me/v2/bot/message/push', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${lineToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`LINE API Error (${res.status}): ${errBody}`);
+      }
+      return true;
+    }
+
+    async function testLineConnection() {
+      const logEl = appendMessage(`<strong>[LINE Test]</strong> กำลังส่งข้อความทดสอบเข้า LINE ของท่านประธาน...`, 'log');
+      try {
+        await sendToLine(`✅ ทดสอบการเชื่อมต่อสำเร็จ!\nGrok Secretary Command Hub พร้อมรายงานผลตรงเข้า LINE ของท่านประธานแล้วครับ (${new Date().toLocaleTimeString('th-TH')})`);
+        logEl.innerHTML = `<strong>[LINE Test]</strong> ✅ ส่งข้อความเข้า LINE สำเร็จแล้ว! เช็กแชทในมือถือได้เลยครับ`;
+      } catch (err) {
+        logEl.innerHTML = `<strong>[LINE Test แจ้งเตือน]</strong> ${escapeHtml(err.message)}<br><small>หมายเหตุ: หากขึ้น Failed to fetch แปลว่าเบราว์เซอร์ติด CORS ของ LINE API ซึ่งแก้ได้ทันทีในขั้นถัดไปเมื่อเชื่อม Google Apps Script เป็นตัวกลางครับ</small>`;
+      }
+    }
+
+    async function sendSavedMessageToLine(idx, btnEl) {
+      const text = savedMessages[idx];
+      if (!text) return;
+      const oldLabel = btnEl.textContent;
+      btnEl.textContent = '⏳ กำลังส่ง...';
+      btnEl.disabled = true;
+      try {
+        await sendToLine(text);
+        btnEl.textContent = '✅ ส่งเข้า LINE แล้ว';
+      } catch (err) {
+        btnEl.textContent = oldLabel;
+        btnEl.disabled = false;
+        appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`, 'log');
+      }
     }
 
     async function fetchOpenRouterModels(force = false) {
       const statusEl = document.getElementById('liveFetchStatus');
       renderModelDropdowns();
-      if (!force && cachedModels.length > STARTER_FREE_MODELS.length) {
-        return;
-      }
+      if (!force && cachedModels.length > STARTER_FREE_MODELS.length) return;
       statusEl.textContent = 'กำลังดึงรายชื่อโมเดลสดจาก OpenRouter...';
       try {
         const res = await fetch('https://openrouter.ai/api/v1/models');
@@ -437,12 +541,7 @@
           const compPrice = parseFloat(m.pricing?.completion ?? '1');
           const isFree = m.id === 'openrouter/free' || m.id.endsWith(':free') || (promptPrice === 0 && compPrice === 0);
           const hasVision = (m.architecture?.input_modalities || []).includes('image');
-          return {
-            id: m.id,
-            name: m.name || m.id,
-            isFree,
-            hasVision
-          };
+          return { id: m.id, name: m.name || m.id, isFree, hasVision };
         });
         if (apiModels.length > 0) {
           const map = new Map();
@@ -507,6 +606,9 @@
       localStorage.setItem('or_api_key', document.getElementById('apiKeyInput').value.trim());
       localStorage.setItem('or_lead_model', document.getElementById('leadModelSelect').value || 'openrouter/free');
       localStorage.setItem('or_mgr_model', document.getElementById('mgrModelSelect').value || 'openrouter/free');
+      localStorage.setItem('or_line_token', document.getElementById('lineTokenInput').value.trim());
+      localStorage.setItem('or_line_target', document.getElementById('lineTargetInput').value.trim());
+      localStorage.setItem('or_line_proxy', document.getElementById('lineProxyInput').value.trim());
       loadConfig();
       closeSettings();
     }
@@ -527,10 +629,6 @@
     function runQuick(text) {
       document.getElementById('promptInput').value = text;
       sendCommand();
-    }
-
-    function quickCommandsPopup() {
-      runQuick('ให้ @FinanceMgr วิเคราะห์ภาพรวมทองคำและจัดโครงสร้างความเสี่ยง แล้วส่งต่อให้ @OpsMgr สรุปเช็กลิสต์ก่อนเริ่มงาน');
     }
 
     function handleKeyDown(e) {
@@ -596,7 +694,7 @@
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const micBtn = document.getElementById('micBtn');
       if (!SpeechRec) {
-        alert('อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ Web Speech API โดยตรง สามารถกดปุ่มไมโครโฟนบนแป้นพิมพ์มือถือเพื่อพิมพ์ด้วยเสียงแทนได้ครับ');
+        alert('เบราว์เซอร์นี้ไม่รองรับ Web Speech API โดยตรง สามารถกดปุ่มไมโครโฟนบนแป้นพิมพ์มือถือเพื่อพิมพ์ด้วยเสียงแทนได้ครับ');
         return;
       }
       if (isRecording && recognition) {
@@ -606,22 +704,13 @@
       recognition = new SpeechRec();
       recognition.lang = 'th-TH';
       recognition.interimResults = true;
-      recognition.onstart = () => {
-        isRecording = true;
-        micBtn.classList.add('recording');
-      };
+      recognition.onstart = () => { isRecording = true; micBtn.classList.add('recording'); };
       recognition.onresult = (event) => {
         const transcript = Array.from(event.results).map(r => r[0].transcript).join('');
         document.getElementById('promptInput').value = transcript;
       };
-      recognition.onend = () => {
-        isRecording = false;
-        micBtn.classList.remove('recording');
-      };
-      recognition.onerror = () => {
-        isRecording = false;
-        micBtn.classList.remove('recording');
-      };
+      recognition.onend = () => { isRecording = false; micBtn.classList.remove('recording'); };
+      recognition.onerror = () => { isRecording = false; micBtn.classList.remove('recording'); };
       recognition.start();
     }
 
@@ -679,6 +768,7 @@
       const { apiKey, leadModel, mgrModel } = loadConfig();
       const currentAtts = [...attachments];
       const attNames = currentAtts.map(a => a.name).join(', ');
+      const autoPushLine = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line/i.test(text);
 
       appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
 
@@ -687,7 +777,7 @@
       renderAttachments();
 
       if (!apiKey) {
-        appendMessage(`<strong>Grok Secretary</strong><br>ยังไม่ได้กรอก <strong>OpenRouter Key</strong> ครับ กดปุ่ม <strong>🔑 OpenRouter Key</strong> ด้านบนขวาเพื่อเชื่อมต่อโมเดลและสั่งงานทีมผู้จัดการได้ทันทีครับ`);
+        appendMessage(`<strong>Grok Secretary</strong><br>ยังไม่ได้กรอก <strong>OpenRouter Key</strong> ครับ กดปุ่ม <strong>🔑 ตั้งค่า API / LINE</strong> ด้านบนขวาเพื่อเชื่อมต่อโมเดลครับ`);
         return;
       }
 
@@ -698,7 +788,7 @@
         const routerPrompt = `คุณคือ Grok Secretary หัวหน้าเลขา AI ของท่านประธาน (Boss)
 จงเลือกผู้จัดการที่ต้องรับผิดชอบงานนี้จากรายการต่อไปนี้:
 - @FinanceMgr (การเงิน, เทรด, MQL5, Pine Script, Risk)
-- @TechMgr (โค้ด, API, บอท, VPS, Automation, เชื่อมต่อระบบ/Gmail/Drive/Cron)
+- @TechMgr (โค้ด, API, บอท, VPS, Automation, เชื่อมต่อระบบ/Gmail/Drive/LINE/Telegram)
 - @CreativeMgr (สคริปต์ TikTok/YT, คอนเทนต์, Copywriting, Prompt AI)
 - @OpsMgr (ตารางงาน, สรุปเอกสาร, แผนเดินทาง, งานทั่วไป)
 
@@ -718,17 +808,13 @@
           const endIdx = cleaned.lastIndexOf('}');
           if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
             const parsed = JSON.parse(cleaned.slice(startIdx, endIdx + 1));
-            if (Array.isArray(parsed.delegates) && parsed.delegates.length > 0) {
-              plan.delegates = parsed.delegates;
-            }
-            if (parsed.brief) {
-              plan.brief = String(parsed.brief);
-            }
+            if (Array.isArray(parsed.delegates) && parsed.delegates.length > 0) plan.delegates = parsed.delegates;
+            if (parsed.brief) plan.brief = String(parsed.brief);
           } else {
             const lower = (text + ' ' + cleaned).toLowerCase();
             const guessed = [];
             if (/เทรด|ทอง|xau|forex|btc|หุ้น|mql|pine|risk|การเงิน/.test(lower)) guessed.push('@FinanceMgr');
-            if (/โค้ด|api|บอท|vps|gmail|drive|เชื่อมต่อ|อัตโนมัติ|7 โมง|cron|ระบบ/.test(lower)) guessed.push('@TechMgr');
+            if (/โค้ด|api|บอท|vps|gmail|drive|เชื่อมต่อ|อัตโนมัติ|line|ไลน์|telegram/.test(lower)) guessed.push('@TechMgr');
             if (/tiktok|youtube|สคริปต์|คอนเทนต์|โพสต์|แคปชั่น/.test(lower)) guessed.push('@CreativeMgr');
             if (guessed.length === 0) guessed.push('@OpsMgr');
             plan.delegates = guessed;
@@ -759,7 +845,18 @@
           { role: 'user', content: `คำสั่งของท่านประธาน: ${text}\n\nผลลัพธ์จากทีมผู้จัดการ:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}` }
         ]);
 
-        appendMessage(`<strong>Grok Secretary (สรุปรายงาน)</strong><br>${escapeHtml(finalSummary)}`);
+        const msgIndex = savedMessages.push(finalSummary) - 1;
+        appendMessage(`<strong>Grok Secretary (สรุปรายงาน)</strong><br>${escapeHtml(finalSummary)}<div class="msg-actions"><button class="btn btn-line" onclick="sendSavedMessageToLine(${msgIndex}, this)">📲 ส่งสรุปนี้เข้า LINE</button></div>`);
+
+        if (autoPushLine) {
+          try {
+            await sendToLine(`📋 รายงานจาก Grok Secretary:\n\n${finalSummary}`);
+            appendMessage(`<strong>[LINE]</strong> ✅ ส่งรายงานเข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
+          } catch (lineErr) {
+            appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(lineErr.message)}`, 'log');
+          }
+        }
+
         history.push({ role: 'user', content: text || attNames });
         history.push({ role: 'assistant', content: finalSummary });
       } catch (err) {
