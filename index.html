@@ -150,12 +150,26 @@
       background: #0f172a;
       border-style: dashed;
     }
+    .code-box {
+      margin-top: 10px;
+      background: #090d16;
+      border: 1px solid #2b3b5a;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      white-space: pre;
+    }
     .msg-actions {
       display: flex;
       gap: 8px;
       margin-top: 10px;
       padding-top: 8px;
       border-top: 1px solid var(--border);
+      flex-wrap: wrap;
     }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .chip {
@@ -333,7 +347,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.2 Interactive Tech Flow</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.3 Code &amp; Prompt Ready</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -346,8 +360,8 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> • <em>อ่านอีเมล kuck15io@gmail.com + แยกงานทำทีละขั้นให้ตรวจ</em>
-        <br><br>สวัสดีครับท่านประธาน ระบบพร้อมอ่านอีเมล แยกงานเป็น <strong>Prompt, EA MT5, Bot</strong> ประเมินว่าอันไหนง่ายสุดทำก่อน แล้วถามท่านประธานเพื่อทำตัวถัดไปส่งให้ตรวจครับ
+        <strong>Grok Secretary</strong> • <em>อ่านอีเมล kuck15io@gmail.com + แสดง Prompt/โค้ดพร้อมก๊อปวางทันที</em>
+        <br><br>สวัสดีครับท่านประธาน งานประเภท <strong>Prompt, EA MT5 หรือ Bot</strong> ระบบจะแสดงเป็นโค้ด/Prompt พร้อมปุ่มคัดลอกทันทีโดยไม่ย่อส่งไลน์ครับ
         <div class="chips">
           <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">📧 อ่านเมล -> @TechMgr ทำตัวง่ายสุดก่อน</span>
           <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">📋 เช็กอีเมล + สรุปงาน</span>
@@ -424,7 +438,7 @@
       '@TechMgr': `คุณคือ @TechMgr ผู้เชี่ยวชาญด้าน Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ
 เมื่อได้รับข้อมูลจากอีเมลเพื่อสร้าง Prompt, EA MT5 และ Bot ให้ปฏิบัติดังนี้:
 1. แยกงานเป็น 3 ส่วน: Prompt / EA MT5 / Bot และเรียงระดับความง่าย-ยาก (ทำตัวที่ง่ายที่สุดก่อนเสมอ)
-2. สร้างชิ้นงานตัวที่ง่ายที่สุดให้เสร็จสมบูรณ์และพร้อมนำไปใช้งาน/ตรวจสอบในรอบนี้ทันที
+2. วางชิ้นงานตัวที่ง่ายที่สุดให้พร้อมคัดลอกนำไปใช้งานได้ทันที (หากเป็น Prompt หรือโค้ด ให้ครอบด้วย \`\`\`text หรือ \`\`\`mql5 / \`\`\`python เพื่อให้คัดลอกง่าย)
 3. ลงท้ายด้วยคำถามถามท่านประธานอย่างชัดเจนว่า:
 - ให้ @TechMgr ลุยทำ EA MT5 (MQL5) ต่อเป็นตัวที่ 2 เลยไหมครับ (หากใช่ ระบุคู่เงิน/สินทรัพย์ เช่น XAUUSD และไทม์เฟรมที่ต้องการได้เลยครับ)
 - หรืออยากให้ทำ Bot ต่อ หรือปรับแก้ชิ้นงานที่เพิ่งสร้างก่อนครับ`,
@@ -445,7 +459,47 @@
     let isRecording = false;
     let cachedModels = [...STARTER_FREE_MODELS];
     let savedMessages = [];
-    let pendingTechFollowup = null; // { sourceContext: string, completed: string[], remaining: string[] }
+    let pendingTechFollowup = null;
+
+    function isPromptOrCodeTask(text, extra = '') {
+      return /prompt|พร้อมพท์|ea\s*mt5|mql5|อีเอ|bot|บอท|โค้ด|code|สคริปต์|script/i.test(`${text} ${extra}`);
+    }
+
+    function extractCopyableBlock(rawText) {
+      const str = String(rawText || '').trim();
+      const fenceMatch = str.match(/```(?:[a-zA-Z0-9_-]+)?\n([\s\S]*?)```/);
+      if (fenceMatch && fenceMatch[1]) {
+        return fenceMatch[1].trim();
+      }
+      return str;
+    }
+
+    function renderCodeOrPromptCard(title, rawText) {
+      const cleanBlock = extractCopyableBlock(rawText);
+      const idx = savedMessages.push(cleanBlock) - 1;
+      const safeRawHtml = formatRichText(rawText);
+      const safeCodeText = escapePlain(cleanBlock);
+      return `<strong>${title}</strong><br>${safeRawHtml}<div class="code-box">${safeCodeText}</div><div class="msg-actions"><button class="btn btn-primary" onclick="copySavedText(${idx}, this)">📋 คัดลอก Prompt / โค้ด</button></div>`;
+    }
+
+    async function copySavedText(idx, btnEl) {
+      const txt = savedMessages[idx] || '';
+      const oldLabel = btnEl.textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        btnEl.textContent = '✅ คัดลอกแล้ว';
+        setTimeout(() => { btnEl.textContent = oldLabel; }, 1800);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        btnEl.textContent = '✅ คัดลอกแล้ว';
+        setTimeout(() => { btnEl.textContent = oldLabel; }, 1800);
+      }
+    }
 
     async function forceAppUpdate() {
       const btn = document.getElementById('forceUpdateBtn');
@@ -852,7 +906,6 @@
           }
         }
 
-        // กรณีท่านประธานตอบกลับคำถามของเลขาเพื่อทำชิ้นงานถัดไปให้ @TechMgr สร้างส่งมาให้ตรวจ
         if (isFollowupReply) {
           const ctx = pendingTechFollowup;
           const lowerReply = text.toLowerCase();
@@ -861,25 +914,26 @@
           else if (/bot|บอท/i.test(lowerReply)) pickedTrack = 'Bot';
           else if (/prompt|พร้อมพท์/i.test(lowerReply)) pickedTrack = 'Prompt';
 
-          logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> ส่งคำตอบของท่านประธานให้ @TechMgr สร้าง "${escapeHtml(pickedTrack)}" ส่งให้ตรวจ`;
+          logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบ Prompt / โค้ดพร้อมคัดลอก (ไม่ย่อส่งไลน์)`;
 
-          const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" ตามคำสั่งของท่านประธานเพื่อให้ตรวจสอบ...`, 'log');
+          const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" ให้พร้อมคัดลอกนำไปวาง...`, 'log');
           const followupPrompt = `ท่านประธานตอบกลับคำถามว่า: "${text}"
-จงสร้างชิ้นงาน "${pickedTrack}" ให้เสร็จสมบูรณ์และพร้อมนำไปตรวจสอบ/ทดสอบทันที โดยอ้างอิงจากบริบทเดิมด้านล่างนี้:
+จงสร้างชิ้นงาน "${pickedTrack}" ให้เสร็จสมบูรณ์และพร้อมคัดลอกนำไปวางใช้งานได้ทันที โดยอ้างอิงจากบริบทเดิมด้านล่างนี้:
 ${ctx.sourceContext}
 
-เงื่อนไขการตอบ:
-- หากเป็น EA MT5 (MQL5): ให้เขียนโค้ด MQL5 ที่เป็นระเบียบ มีพารามิเตอร์ปรับแต่งได้ (Lot, SL/TP, Timeframe/Symbol) และระบุข้อควรระวังก่อนนำไปรันจริง
-- หากเป็น Bot: ให้ออกแบบโครงสร้างและโค้ด/สคริปต์หลักที่ทำงานได้จริง พร้อมขั้นตอนตั้งค่า
-- หากเป็น Prompt: ให้เขียน Prompt ที่พร้อมนำไปใช้จริงแบบชัดเจน
+เงื่อนไขการแสดงผล:
+- วาง Prompt หรือโค้ดหลักไว้ในบล็อก \`\`\` เพื่อให้พร้อมคัดลอกนำไปวางได้เลยโดยไม่ตัดทอนรายละเอียดสำคัญ
+- หากเป็น EA MT5 (MQL5): ให้เขียนโค้ด MQL5 ที่ครบถ้วน มี Input Parameters ปรับแต่งได้ และระบุข้อควรระวังก่อนนำไปรันจริง
+- หากเป็น Bot: ให้เขียนโค้ด/สคริปต์และโครงสร้างที่ใช้งานได้จริงพร้อมวิธีตั้งค่า
+- หากเป็น Prompt: ให้เขียน Prompt ที่พร้อมนำไปวางใช้งานได้ทันที
 - ตอนท้ายให้ถามท่านประธานว่าต้องการให้ปรับแก้ชิ้นงานนี้ หรือจะให้ทำตัวที่เหลือต่อไหมครับ`;
 
           const techReply = await callOpenRouter(apiKey, mgrModel, [
-            { role: 'system', content: 'คุณคือ @TechMgr ผู้เชี่ยวชาญสร้าง Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ ตอบละเอียด ใช้งานได้จริง และส่งให้ท่านประธานตรวจสอบก่อน' },
+            { role: 'system', content: 'คุณคือ @TechMgr ผู้เชี่ยวชาญสร้าง Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ ตอบชัดเจน ครบถ้วน และจัดรูปแบบ Prompt/โค้ดให้พร้อมคัดลอกนำไปวางทันที' },
             { role: 'user', content: buildUserContent(followupPrompt, currentAtts) }
           ]);
 
-          stepEl.innerHTML = `<strong>@TechMgr (${escapeHtml(pickedTrack)} — รอท่านประธานตรวจ)</strong><br>${escapeHtml(techReply)}`;
+          stepEl.outerHTML = `<div class="msg">${renderCodeOrPromptCard(`@TechMgr (${escapeHtml(pickedTrack)} — พร้อมคัดลอกนำไปวาง)`, techReply)}</div>`;
 
           const remainingAfter = ctx.remaining.filter(item => !pickedTrack.toLowerCase().includes(item.toLowerCase()));
           pendingTechFollowup = {
@@ -888,31 +942,8 @@ ${ctx.sourceContext}
             remaining: remainingAfter
           };
 
-          const summaryText = await callOpenRouter(apiKey, leadModel, [
-            {
-              role: 'system',
-              content: 'สรุปผลงานที่ @TechMgr สร้างเสร็จและสถานะการรอตรวจให้กระชับ ไม่เกิน 4-5 บรรทัด ห้ามมีคำเกริ่นหรือคำลงท้ายฟุ่มเฟือย'
-            },
-            {
-              role: 'user',
-              content: `คำตอบท่านประธาน: ${text}\nผลงานจาก @TechMgr:\n${techReply}`
-            }
-          ]);
-
-          const msgIndex = savedMessages.push(summaryText) - 1;
-          appendMessage(`<strong>Grok Secretary (สรุปส่งตรวจ)</strong><br>${escapeHtml(summaryText)}<div class="msg-actions"><button class="btn btn-line" onclick="sendSavedMessageToLine(${msgIndex}, this)">📲 ส่งสรุปนี้เข้า LINE</button></div>`);
-
-          if (autoPushLine) {
-            try {
-              await sendToLine(summaryText);
-              appendMessage(`<strong>[LINE]</strong> ✅ ส่งสรุปเข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
-            } catch (lineErr) {
-              appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(lineErr.message)}`, 'log');
-            }
-          }
-
           history.push({ role: 'user', content: text });
-          history.push({ role: 'assistant', content: summaryText });
+          history.push({ role: 'assistant', content: techReply });
           return;
         }
 
@@ -959,6 +990,7 @@ ${ctx.sourceContext}
         const targets = (plan.delegates || ['@OpsMgr']).filter(d => AGENTS[d]).slice(0, 3);
         if (targets.length === 0) targets.push('@OpsMgr');
 
+        const isCodeMode = isPromptOrCodeTask(text, externalContext) || targets.includes('@TechMgr');
         logEl.innerHTML = `<strong>[Grok Secretary -> ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
 
         const subResults = [];
@@ -969,7 +1001,12 @@ ${ctx.sourceContext}
             { role: 'system', content: AGENTS[agentTag] },
             { role: 'user', content: contentPayload }
           ]);
-          stepEl.innerHTML = `<strong>${agentTag}</strong><br>${escapeHtml(reply)}`;
+
+          if (agentTag === '@TechMgr' && isCodeMode) {
+            stepEl.outerHTML = `<div class="msg">${renderCodeOrPromptCard(`${agentTag} (Prompt / โค้ดพร้อมคัดลอก)`, reply)}</div>`;
+          } else {
+            stepEl.innerHTML = `<strong>${agentTag}</strong><br>${formatRichText(reply)}`;
+          }
           subResults.push({ agent: agentTag, output: reply });
 
           if (agentTag === '@TechMgr' && /prompt|ea\s*mt5|bot/i.test(text + ' ' + externalContext)) {
@@ -979,6 +1016,12 @@ ${ctx.sourceContext}
               remaining: ['EA MT5', 'Bot']
             };
           }
+        }
+
+        if (isCodeMode) {
+          history.push({ role: 'user', content: text || attNames });
+          history.push({ role: 'assistant', content: subResults.map(r => r.output).join('\n\n') });
+          return;
         }
 
         const finalSummary = await callOpenRouter(apiKey, leadModel, [
@@ -993,7 +1036,7 @@ ${ctx.sourceContext}
         ]);
 
         const msgIndex = savedMessages.push(finalSummary) - 1;
-        appendMessage(`<strong>Grok Secretary (สรุปรายงาน)</strong><br>${escapeHtml(finalSummary)}<div class="msg-actions"><button class="btn btn-line" onclick="sendSavedMessageToLine(${msgIndex}, this)">📲 ส่งสรุปนี้เข้า LINE</button></div>`);
+        appendMessage(`<strong>Grok Secretary (สรุปรายงาน)</strong><br>${formatRichText(finalSummary)}<div class="msg-actions"><button class="btn btn-line" onclick="sendSavedMessageToLine(${msgIndex}, this)">📲 ส่งสรุปนี้เข้า LINE</button></div>`);
 
         if (autoPushLine) {
           try {
@@ -1011,12 +1054,19 @@ ${ctx.sourceContext}
       }
     }
 
-    function escapeHtml(str) {
+    function escapePlain(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\n/g, '<br>');
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatRichText(str) {
+      return escapePlain(str).replace(/\n/g, '<br>');
+    }
+
+    function escapeHtml(str) {
+      return formatRichText(str);
     }
 
     if ('serviceWorker' in navigator) {
