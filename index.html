@@ -388,7 +388,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.1 LINE Image Upload Ready</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.2 Direct LINE Image &amp; Payload</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -401,8 +401,8 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> &bull; <em>ส่งรูปภาพเข้า LINE ได้โดยตรง (ผ่านลิงก์รูปภาพหรืออัปโหลดรูปผ่าน Apps Script)</em>
-        <br><br>สวัสดีครับท่านประธาน แนบรูปภาพหรือวางลิงก์รูปภาพแล้วสั่ง <strong>"ส่งเข้าไลน์"</strong> ได้เลยครับ หากแนบไฟล์รูปจากเครื่อง ระบบจะส่งรูปไปให้ Proxy/Apps Script แปลงเป็นลิงก์ภาพและส่งเข้า LINE ทันทีครับ
+        <strong>Grok Secretary</strong> &bull; <em>ส่งรูปภาพเข้า LINE ได้ทั้งลิงก์รูปและไฟล์รูปแนบ</em>
+        <br><br>สวัสดีครับท่านประธาน แนบรูปภาพหรือวางลิงก์รูปภาพ แล้วพิมพ์ <strong>"ส่งเข้าไลน์"</strong> หรือกดปุ่ม <strong>📲 ส่งเข้า LINE</strong> ได้เลยครับ
         <div class="chips">
           <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">&#128203; เช็กอีเมล + สรุปงาน</span>
           <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
@@ -454,7 +454,7 @@
       <div id="liveFetchStatus" style="font-size:11px;color:var(--muted);"></div>
 
       <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;" />
-      <div style="font-weight:700;font-size:13px;color:var(--line);">ตัวกลาง Google Apps Script (ใช้ร่วมกันทั้ง LINE + Gmail + อัปโหลดรูป)</div>
+      <div style="font-weight:700;font-size:13px;color:var(--line);">ตัวกลาง Google Apps Script (ใช้ร่วมกันทั้ง LINE + Gmail + รูปภาพ)</div>
 
       <label style="font-size:12px;">Webhook / Proxy URL (Google Apps Script /exec)</label>
       <input type="text" id="lineProxyInput" placeholder="https://script.google.com/macros/s/.../exec" />
@@ -507,69 +507,15 @@
 
       const btns = [];
       if (showCopy) {
-        btns.push(`<button class="btn btn-primary" onclick="copySavedText(${copyIdx}, this)">📋 คัดลอกโค้ด / Prompt</button>`);
-        btns.push(`<button class="btn" onclick="copySavedText(${fullIdx}, this)">📄 คัดลอกทั้งหมด</button>`);
+        btns.push(`<button type="button" class="btn btn-primary" onclick="copySavedText(${copyIdx}, this)">📋 คัดลอกโค้ด / Prompt</button>`);
+        btns.push(`<button type="button" class="btn" onclick="copySavedText(${fullIdx}, this)">📄 คัดลอกทั้งหมด</button>`);
       }
       if (showLine) {
-        btns.push(`<button class="btn btn-line" onclick="sendSavedMessageToLine(${fullIdx}, this)">📲 ส่งสรุปนี้เข้า LINE</button>`);
+        btns.push(`<button type="button" class="btn btn-line" onclick="sendSavedMessageToLine(${fullIdx}, this)">📲 ส่งสรุปนี้เข้า LINE</button>`);
       }
 
       const actionsHtml = btns.length > 0 ? `<div class="msg-actions">${btns.join('')}</div>` : '';
-      const codeSection = showCopy ? `<div class="code-box">${safeCode}</div>` : '';
-      return `<strong>${title}</strong><br>${safeBody}${codeSection}${actionsHtml}`;
-    }
-
-    async function copySavedText(idx, btnEl) {
-      const txt = savedMessages[idx] || '';
-      const oldLabel = btnEl.textContent;
-      try {
-        await navigator.clipboard.writeText(txt);
-        btnEl.textContent = '✅ คัดลอกแล้ว';
-        setTimeout(() => { btnEl.textContent = oldLabel; }, 1800);
-      } catch (_) {
-        const ta = document.createElement('textarea');
-        ta.value = txt;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        btnEl.textContent = '✅ คัดลอกแล้ว';
-        setTimeout(() => { btnEl.textContent = oldLabel; }, 1800);
-      }
-    }
-
-    async function forceAppUpdate() {
-      const btn = document.getElementById('forceUpdateBtn');
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = '⏳ กำลังอัปเดต...';
-      }
-      try {
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.unregister()));
-        }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-      } catch (_) {}
-      window.location.reload();
-    }
-
-    function loadConfig() {
-      const apiKey = localStorage.getItem('or_api_key') || '';
-      const leadModel = localStorage.getItem('or_lead_model') || 'openrouter/free';
-      const mgrModel = localStorage.getItem('or_mgr_model') || 'openrouter/free';
-      const lineToken = localStorage.getItem('or_line_token') || '';
-      const lineTarget = localStorage.getItem('or_line_target') || '';
-      const lineProxy = localStorage.getItem('or_line_proxy') || '';
-
-      document.getElementById('apiKeyInput').value = apiKey;
-      document.getElementById('lineTokenInput').value = lineToken;
-      document.getElementById('lineTargetInput').value = lineTarget;
-      document.getElementById('lineProxyInput').value = lineProxy;
-      document.getElementById('modelText').textContent = `Model: ${leadModel}`;
+      const codeSection = showCopy ? `<div class="code-box">${safeCode}</div>` : ''; return `<strong>${title}</strong><br>${safeBody}${codeSection}${actionsHtml}`; }  async function copySavedText(idx, btnEl) { const txt = savedMessages[idx] \vert{}\vert{} ''; const oldLabel = btnEl.textContent; try { await navigator.clipboard.writeText(txt); btnEl.textContent = '✅ คัดลอกแล้ว'; setTimeout(() => { btnEl.textContent = oldLabel; }, 1800); } catch (_) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); btnEl.textContent = '✅ คัดลอกแล้ว'; setTimeout(() => { btnEl.textContent = oldLabel; }, 1800); } }  async function forceAppUpdate() { const btn = document.getElementById('forceUpdateBtn'); if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังอัปเดต...'; } try { if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } } catch (_) {} window.location.reload(); }  function loadConfig() { const apiKey = localStorage.getItem('or_api_key') \vert{}\vert{} ''; const leadModel = localStorage.getItem('or_lead_model') \vert{}\vert{} 'openrouter/free'; const mgrModel = localStorage.getItem('or_mgr_model') \vert{}\vert{} 'openrouter/free'; const lineToken = localStorage.getItem('or_line_token') \vert{}\vert{} ''; const lineTarget = localStorage.getItem('or_line_target') \vert{}\vert{} ''; const lineProxy = localStorage.getItem('or_line_proxy') \vert{}\vert{} '';  document.getElementById('apiKeyInput').value = apiKey; document.getElementById('lineTokenInput').value = lineToken; document.getElementById('lineTargetInput').value = lineTarget; document.getElementById('lineProxyInput').value = lineProxy; document.getElementById('modelText').textContent = `Model: ${leadModel}`;
 
       const statusEl = document.getElementById('statusText');
       statusEl.innerHTML = apiKey
@@ -594,21 +540,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error(`Proxy HTTP Error (${res.status})`);
-      return await res.json();
-    }
-
-    async function fetchGmailContext(userText) {
-      let query = 'in:inbox newer_than:5d';
-      if (/ยังไม่อ่าน|unread/i.test(userText)) query = 'is:unread newer_than:7d';
-      else if (/twitter|ทวิตเตอร์|x /i.test(userText)) query = '(twitter OR x.com OR repost OR โพสต์ OR ict OR mt5 OR mql5 OR ea) newer_than:7d';
-
-      const data = await callAppsScriptProxy({ action: 'read_gmail', query, limit: 10 });
-      if (!data.ok) throw new Error(data.error || 'ไม่สามารถอ่าน Gmail ได้');
-      if (!data.emails || data.emails.length === 0) return 'ไม่พบอีเมลที่ตรงกับเงื่อนไขในช่วงเวลานี้';
-      return data.emails.map((m, i) => {
-        const bodyText = String(m.body || m.text || m.snippet || '').trim().slice(0, 3500);
-        return `${i + 1}. [${m.date}] จาก: ${m.from}\nหัวข้อ: ${m.subject}\nเนื้อหา: ${bodyText}`;
+      if (!res.ok) throw new Error(`Proxy HTTP Error (${res.status})`); return await res.json(); }  async function fetchGmailContext(userText) { let query = 'in:inbox newer_than:5d'; if (/ยังไม่อ่าน\vert{}unread/i.test(userText)) query = 'is:unread newer_than:7d'; else if (/twitter\vert{}ทวิตเตอร์\vert{}x /i.test(userText)) query = '(twitter OR x.com OR repost OR โพสต์ OR ict OR mt5 OR mql5 OR ea) newer_than:7d';  const data = await callAppsScriptProxy({ action: 'read_gmail', query, limit: 10 }); if (!data.ok) throw new Error(data.error \vert{}\vert{} 'ไม่สามารถอ่าน Gmail ได้'); if (!data.emails \vert{}\vert{} data.emails.length === 0) return 'ไม่พบอีเมลที่ตรงกับเงื่อนไขในช่วงเวลานี้'; return data.emails.map((m, i) => { const bodyText = String(m.body \vert{}\vert{} m.text \vert{}\vert{} m.snippet \vert{}\vert{} '').trim().slice(0, 3500); return `${i + 1}. [${m.date}] จาก: ${m.from}\nหัวข้อ: ${m.subject}\nเนื้อหา: ${bodyText}`;
       }).join('\n\n');
     }
 
@@ -666,11 +598,9 @@
 
       const combinedParts = [];
       if (hadUnhostedDataImage) {
-        combinedParts.push('🖼️ แนบรูปภาพจากอุปกรณ์แล้ว แต่ต้องมีลิงก์ HTTPS สาธารณะจาก Apps Script/โฮสต์ภาพเพื่อให้ LINE แสดงเป็นรูปภาพได้ครับ');
+        combinedParts.push('🖼️ แนบรูปภาพจากอุปกรณ์แล้ว ระบบส่งรูปแนบ (images) ไปให้ Proxy แล้ว หากยังไม่อัปโหลดเป็นลิงก์ HTTPS ให้เพิ่ม action upload_line_images ใน Apps Script เพื่อให้ LINE แสดงเป็นรูปภาพครับ');
       }
-      if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`);
-      if (text) combinedParts.push(text);
-      if (code) combinedParts.push(`💻 โค้ด / ข้อมูล:\n${code}`);
+      if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`); if (text) combinedParts.push(text); if (code) combinedParts.push(`💻 โค้ด / ข้อมูล:\n${code}`);
 
       const fullStr = combinedParts.join('\n\n').trim();
       if (fullStr) {
@@ -696,7 +626,7 @@
         : [];
       const textDirectImgUrls = typeof input === 'string'
         ? extractImageUrlsFromText(input)
-        : extractImageUrlsFromText(`${input?.text || ''} ${(input?.urls || []).join(' ')}`);
+        : extractImageUrlsFromText(`${input?.text \vert{}\vert{} ''}${(input?.urls || []).join(' ')}`);
 
       const combinedImages = Array.from(new Set([...explicitImages, ...textDirectImgUrls])).slice(0, 3);
       const rawInput = (typeof input === 'object' && input !== null)
@@ -733,29 +663,13 @@
       if (lineProxy) {
         const res = await callAppsScriptProxy({ action: 'push_line', lineToken, ...payload });
         if (!res || res.ok === false) {
-          throw new Error(`LINE Proxy Error: ${(res && (res.body || res.error)) || 'ส่งไม่สำเร็จ'}`);
-        }
-        return { sentImages: messages.filter(m => m.type === 'image').length, hostedCount: hostedUrls.length };
-      }
-
-      const apiMessages = messages.map(m => {
-        if (m.type === 'image' && !/^https:\/\//i.test(m.originalContentUrl || '')) {
-          return { type: 'text', text: '🖼️ รูปภาพต้องเป็นลิงก์ https:// เพื่อให้ LINE ส่งเป็นภาพได้ครับ' };
-        }
-        return m;
-      });
-
-      const res = await fetch('https://api.line.me/v2/bot/message/push', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${lineToken}`
+          throw new Error(`LINE Proxy Error: ${(res && (res.body \vert{}\vert{} res.error)) \vert{}\vert{} 'ส่งไม่สำเร็จ'}`); } return { sentImages: messages.filter(m => m.type === 'image').length, hostedCount: hostedUrls.length }; }  const apiMessages = messages.map(m => { if (m.type === 'image' && !/^https:\/\//i.test(m.originalContentUrl \vert{}\vert{} '')) { return { type: 'text', text: '🖼️ รูปภาพต้องเป็นลิงก์ https:// เพื่อให้ LINE ส่งเป็นภาพได้ครับ' }; } return m; });  const res = await fetch('https://api.line.me/v2/bot/message/push', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${lineToken}`
         },
         body: JSON.stringify({ to: lineTarget, messages: apiMessages })
       });
       if (!res.ok) {
         const errBody = await res.text();
-        throw new Error(`LINE API Error (${res.status}): ${errBody}`);
+        throw new Error(`LINE API Error (${res.status}):${errBody}`);
       }
       return { sentImages: apiMessages.filter(m => m.type === 'image').length, hostedCount: hostedUrls.length };
     }
@@ -763,10 +677,7 @@
     async function testLineConnection() {
       const logEl = appendMessage(`<strong>[LINE Test]</strong> กำลังส่งข้อความทดสอบเข้า LINE...`, 'log');
       try {
-        await sendToLine(`✅ ทดสอบเชื่อมต่อ LINE สำเร็จ (${new Date().toLocaleTimeString('th-TH')})`);
-        logEl.innerHTML = `<strong>[LINE Test]</strong> ✅ ส่งเข้า LINE สำเร็จแล้ว!`;
-      } catch (err) {
-        logEl.innerHTML = `<strong>[LINE Test แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
+        await sendToLine(`✅ ทดสอบเชื่อมต่อ LINE สำเร็จ (${new Date().toLocaleTimeString('th-TH')})`); logEl.innerHTML = `<strong>[LINE Test]</strong> ✅ ส่งเข้า LINE สำเร็จแล้ว!`; } catch (err) { logEl.innerHTML = `<strong>[LINE Test แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
       }
     }
 
@@ -777,23 +688,12 @@
       btnEl.textContent = '⏳ กำลังส่ง...';
       btnEl.disabled = true;
       try {
-        await sendToLine(text);
+        await sendToLine({ text, images: lastGeneratedImages.slice(-2) });
         btnEl.textContent = '✅ ส่งเข้า LINE แล้ว';
       } catch (err) {
         btnEl.textContent = oldLabel;
         btnEl.disabled = false;
-        appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`, 'log');
-      }
-    }
-
-    async function fetchOpenRouterModels(force = false) {
-      const statusEl = document.getElementById('liveFetchStatus');
-      renderModelDropdowns();
-      if (!force && cachedModels.length > STARTER_FREE_MODELS.length) return;
-      statusEl.textContent = 'กำลังดึงรายชื่อโมเดลสดจาก OpenRouter...';
-      try {
-        const res = await fetch('https://openrouter.ai/api/v1/models');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`, 'log'); } }  async function fetchOpenRouterModels(force = false) { const statusEl = document.getElementById('liveFetchStatus'); renderModelDropdowns(); if (!force && cachedModels.length > STARTER_FREE_MODELS.length) return; statusEl.textContent = 'กำลังดึงรายชื่อโมเดลสดจาก OpenRouter...'; try { const res = await fetch('https://openrouter.ai/api/v1/models'); if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const apiModels = (json.data || []).map(m => {
           const promptPrice = parseFloat(m.pricing?.prompt ?? '1');
@@ -811,28 +711,7 @@
           renderModelDropdowns();
         }
       } catch (err) {
-        statusEl.textContent = `ดึงรายการสดไม่ได้ (${err.message}) ใช้รายการพร้อมเทสฟรีที่มีอยู่`;
-        renderModelDropdowns();
-      }
-    }
-
-    function renderModelDropdowns() {
-      const { leadModel, mgrModel } = loadConfig();
-      const freeOnly = document.getElementById('freeOnlyCheck').checked;
-      const badgeEl = document.getElementById('modelCountBadge');
-
-      let list = cachedModels.filter(m => !freeOnly || m.isFree);
-      if (list.length === 0) list = [...STARTER_FREE_MODELS];
-
-      list.sort((a, b) => {
-        if (a.id === 'openrouter/free') return -1;
-        if (b.id === 'openrouter/free') return 1;
-        if (a.isFree !== b.isFree) return a.isFree ? -1 : 1;
-        if (a.hasVision !== b.hasVision) return a.hasVision ? -1 : 1;
-        return a.name.localeCompare(b.name);
-      });
-
-      badgeEl.textContent = `พร้อมใช้งาน ${list.length} โมเดล`;
+        statusEl.textContent = `ดึงรายการสดไม่ได้ (${err.message}) ใช้รายการพร้อมเทสฟรีที่มีอยู่`; renderModelDropdowns(); } }  function renderModelDropdowns() { const { leadModel, mgrModel } = loadConfig(); const freeOnly = document.getElementById('freeOnlyCheck').checked; const badgeEl = document.getElementById('modelCountBadge');  let list = cachedModels.filter(m => !freeOnly \vert{}\vert{} m.isFree); if (list.length === 0) list = [...STARTER_FREE_MODELS];  list.sort((a, b) => { if (a.id === 'openrouter/free') return -1; if (b.id === 'openrouter/free') return 1; if (a.isFree !== b.isFree) return a.isFree ? -1 : 1; if (a.hasVision !== b.hasVision) return a.hasVision ? -1 : 1; return a.name.localeCompare(b.name); });  badgeEl.textContent = `พร้อมใช้งาน ${list.length} โมเดล`;
 
       const buildOptions = (selectedId) => {
         const hasSelected = list.some(m => m.id === selectedId);
@@ -879,7 +758,7 @@
     function tagAgent(tag) {
       const input = document.getElementById('promptInput');
       if (!input.value.includes(tag)) {
-        input.value = `${tag} ${input.value}`.trimStart();
+        input.value = `${tag}${input.value}`.trimStart();
       }
       input.focus();
       if (window.innerWidth <= 768) toggleSidebar();
@@ -976,19 +855,7 @@
     function appendMessage(html, cls = '') {
       const area = document.getElementById('chatArea');
       const div = document.createElement('div');
-      div.className = `msg ${cls}`;
-      div.innerHTML = html;
-      area.appendChild(div);
-      area.scrollTop = area.scrollHeight;
-      return div;
-    }
-
-    async function callOpenRouter(apiKey, model, messages) {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
+      div.className = `msg ${cls}`; div.innerHTML = html; area.appendChild(div); area.scrollTop = area.scrollHeight; return div; }  async function callOpenRouter(apiKey, model, messages) { const res = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}`,
           'HTTP-Referer': location.origin,
           'X-Title': 'Grok Secretary Command Hub'
         },
@@ -996,75 +863,8 @@
       });
       if (!res.ok) {
         const errText = await res.text();
-        throw new Error(`OpenRouter Error (${res.status}): ${errText}`);
-      }
-      const data = await res.json();
-      return data.choices?.[0]?.message?.content || '';
-    }
-
-    function buildUserContent(text, currentAttachments) {
-      const parts = [];
-      let combinedText = text || 'ช่วยตรวจสอบไฟล์ที่แนบมา';
-      for (const att of currentAttachments) {
-        if (att.kind === 'text') {
-          combinedText += `\n\n--- ไฟล์แนบ: ${att.name} ---\n${att.text}`;
-        }
-      }
-      parts.push({ type: 'text', text: combinedText });
-      for (const att of currentAttachments) {
-        if (att.kind === 'image') {
-          parts.push({ type: 'image_url', image_url: { url: att.dataUrl } });
-        }
-      }
-      return parts;
-    }
-
-    async function sendCommand() {
-      const inputEl = document.getElementById('promptInput');
-      const text = inputEl.value.trim();
-      if (!text && attachments.length === 0) return;
-
-      const { apiKey, leadModel } = loadConfig();
-      const currentAtts = [...attachments];
-      const attNames = currentAtts.map(a => a.name).join(', ');
-      const wantsLineSend = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ส่ง.*ไลน์|ส่ง.*line/i.test(text);
-      const urlMatches = text.match(/https?:\/\/[^\s]+/gi) || [];
-      const imgAtts = currentAtts.filter(a => a.kind === 'image').map(a => a.dataUrl);
-      const textAtts = currentAtts.filter(a => a.kind === 'text').map(a => a.text).join('\n\n');
-      if (imgAtts.length > 0) {
-        lastGeneratedImages = [...lastGeneratedImages, ...imgAtts].slice(-5);
-      }
-
-      const hasExplicitPayload = urlMatches.length > 0 || imgAtts.length > 0 || textAtts.length > 0 || /```/.test(text);
-      const isDirectLineDispatch = wantsLineSend && (hasExplicitPayload || Boolean(lastOutputPayload.text || lastOutputPayload.code || lastOutputPayload.urls.length || lastOutputPayload.images.length) || !apiKey);
-      const needGmail = !wantsLineSend && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io/i.test(text);
-
-      appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
-
-      inputEl.value = '';
-      attachments = [];
-      renderAttachments();
-
-      if (isDirectLineDispatch) {
-        const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลและรูปภาพเข้า LINE...`, 'log');
-        const cleanedInstruction = text.replace(/ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ให้ฉันหน่อย|ให้หน่อย|หน่อย/gi, '').trim();
-        const imagesToSend = imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images || []);
-        const dispatchPayload = {
-          text: cleanedInstruction || '',
-          code: textAtts || '',
-          urls: urlMatches,
-          images: imagesToSend
-        };
-        try {
-          const result = await sendToLine(dispatchPayload);
-          const summaryBits = [];
-          if (dispatchPayload.urls.length) summaryBits.push(`ลิงก์ (${dispatchPayload.urls.length})`);
-          if (imagesToSend.length) summaryBits.push(`รูปภาพ (${imagesToSend.length})`);
-          if (dispatchPayload.code) summaryBits.push('โค้ด/ไฟล์');
-          if (dispatchPayload.text) summaryBits.push('ข้อความ');
-          logEl.innerHTML = `<strong>[LINE]</strong> ✅ ส่งเข้า LINE เรียบร้อยแล้ว (${escapeHtml(summaryBits.join(', ') || 'ข้อมูล')}, รูปภาพส่งออก ${result.sentImages} ภาพ)`;
-        } catch (err) {
-          logEl.innerHTML = `<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
+        throw new Error(`OpenRouter Error (${res.status}): ${errText}`); } const data = await res.json(); return data.choices?.[0]?.message?.content \vert{}\vert{} ''; }  function buildUserContent(text, currentAttachments) { const parts = []; let combinedText = text \vert{}\vert{} 'ช่วยตรวจสอบไฟล์ที่แนบมา'; for (const att of currentAttachments) { if (att.kind === 'text') { combinedText += `\n\n--- ไฟล์แนบ: ${att.name} ---\n${att.text}`; } } parts.push({ type: 'text', text: combinedText }); for (const att of currentAttachments) { if (att.kind === 'image') { parts.push({ type: 'image_url', image_url: { url: att.dataUrl } }); } } return parts; }  async function sendCommand() { const inputEl = document.getElementById('promptInput'); const text = inputEl.value.trim(); if (!text && attachments.length === 0) return;  const { apiKey, leadModel } = loadConfig(); const currentAtts = [...attachments]; const attNames = currentAtts.map(a => a.name).join(', '); const wantsLineSend = /ส่งเข้าไลน์\vert{}ส่งไลน์\vert{}แจ้งเตือนไลน์\vert{}push line\vert{}เข้าไลน์\vert{}เข้า line\vert{}ส่ง.*ไลน์\vert{}ส่ง.*line/i.test(text); const urlMatches = text.match(/https?:\/\/[^\s]+/gi) \vert{}\vert{} []; const imgAtts = currentAtts.filter(a => a.kind === 'image').map(a => a.dataUrl); const textAtts = currentAtts.filter(a => a.kind === 'text').map(a => a.text).join('\n\n'); if (imgAtts.length > 0) { lastGeneratedImages = [...lastGeneratedImages, ...imgAtts].slice(-5); }  const hasExplicitPayload = urlMatches.length > 0 \vert{}\vert{} imgAtts.length > 0 \vert{}\vert{} textAtts.length > 0 \vert{}\vert{} /```/.test(text); const isDirectLineDispatch = wantsLineSend && (hasExplicitPayload \vert{}\vert{} Boolean(lastOutputPayload.text \vert{}\vert{} lastOutputPayload.code \vert{}\vert{} lastOutputPayload.urls.length \vert{}\vert{} lastOutputPayload.images.length) \vert{}\vert{} !apiKey); const needGmail = !wantsLineSend && /อีเมล\vert{}เมล\vert{}email\vert{}gmail\vert{}กล่องจดหมาย\vert{}kuck15io/i.test(text);  appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');  inputEl.value = ''; attachments = []; renderAttachments();  if (isDirectLineDispatch) { const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลและรูปภาพเข้า LINE...`, 'log'); const cleanedInstruction = text.replace(/ส่งเข้าไลน์\vert{}ส่งไลน์\vert{}แจ้งเตือนไลน์\vert{}push line\vert{}เข้าไลน์\vert{}เข้า line\vert{}ให้ฉันหน่อย\vert{}ให้หน่อย\vert{}หน่อย/gi, '').trim(); const imagesToSend = imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images \vert{}\vert{} []); const dispatchPayload = { text: cleanedInstruction \vert{}\vert{} '', code: textAtts \vert{}\vert{} '', urls: urlMatches, images: imagesToSend }; try { const result = await sendToLine(dispatchPayload); const summaryBits = []; if (dispatchPayload.urls.length) summaryBits.push(`ลิงก์ (${dispatchPayload.urls.length})`);
+          if (imagesToSend.length) summaryBits.push(`รูปภาพ (${imagesToSend.length})`); if (dispatchPayload.code) summaryBits.push('โค้ด/ไฟล์'); if (dispatchPayload.text) summaryBits.push('ข้อความ'); logEl.innerHTML = `<strong>[LINE]</strong> ✅ ส่งเข้า LINE เรียบร้อยแล้ว (${escapeHtml(summaryBits.join(', ') || 'ข้อมูล')}, รูปภาพส่งออก ${result.sentImages} ภาพ)`; } catch (err) { logEl.innerHTML = `<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
         }
         return;
       }
