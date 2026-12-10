@@ -89,23 +89,25 @@
       min-width: 0;
     }
     .topbar {
-      height: 58px;
+      min-height: 58px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-panel);
-      padding: 0 16px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .btn {
       background: var(--bg-card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 12px;
+      padding: 7px 11px;
       font-size: 12px;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn-primary {
       background: var(--accent);
@@ -297,7 +299,7 @@
     <div class="boss-card">
       <div><strong>ท่านประธาน (Boss)</strong></div>
       <div style="margin-top:4px;font-size:12px;color:var(--ok);">
-        <span class="status-dot" style="background:var(--ok);"></span>Online &amp; Ready
+        <span class="status-dot" style="background:var(--ok);"></span>kuck15io@gmail.com
       </div>
     </div>
 
@@ -313,7 +315,7 @@
       </div>
       <div class="agent-card" onclick="tagAgent('@TechMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#3b82f6;"></span>@TechMgr</div>
-        <div class="agent-desc">Tech &amp; Automation • Coding, APIs, Telegram, LINE, VPS</div>
+        <div class="agent-desc">Tech &amp; Automation • Prompt, Bot, EA MT5, Coding, VPS</div>
       </div>
       <div class="agent-card" onclick="tagAgent('@CreativeMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#a855f7;"></span>@CreativeMgr</div>
@@ -321,7 +323,7 @@
       </div>
       <div class="agent-card" onclick="tagAgent('@OpsMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#eab308;"></span>@OpsMgr</div>
-        <div class="agent-desc">Operations &amp; Lifestyle • Scheduling, Summaries, Travel</div>
+        <div class="agent-desc">Operations &amp; Lifestyle • Gmail Tasks, Summaries, Travel</div>
       </div>
     </div>
   </aside>
@@ -331,11 +333,12 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v2.7 LINE Concise</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.1 Gmail + LINE</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn" id="forceUpdateBtn" onclick="forceAppUpdate()" title="ล้างแคชเก่าและโหลดเวอร์ชันล่าสุด">🔄 อัปเดตแอป</button>
         <button class="btn btn-line" onclick="testLineConnection()">📲 เทส LINE</button>
         <button class="btn btn-primary" onclick="openSettings()">🔑 ตั้งค่า API / LINE</button>
       </div>
@@ -343,12 +346,12 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> • <em>พร้อมเชื่อมต่อ LINE (โหมดสรุปกระชับ 4–5 บรรทัด)</em>
-        <br><br>สวัสดีครับท่านประธาน (Boss) ระบบพร้อมรับคำสั่งจากทีมผู้จัดการทั้ง 4 ท่าน และส่งสรุปสั้นกระชับเข้า LINE ทันทีครับ
+        <strong>Grok Secretary</strong> • <em>อ่านอีเมล kuck15io@gmail.com + สรุปกระชับส่ง LINE</em>
+        <br><br>สวัสดีครับท่านประธาน ระบบพร้อมอ่านอีเมลจาก <code>kuck15io@gmail.com</code> (รวมข้อมูล/โพสต์จาก X ที่ส่งต่อเข้าอีเมล) เพื่อสรุปงาน สร้าง Prompt, Bot หรือ EA MT5 ได้ทันทีครับ
         <div class="chips">
+          <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">📧 เช็กอีเมล + สร้างงาน</span>
+          <span class="chip" onclick="runQuick('อ่านอีเมลล่าสุดที่ส่งมาจาก X แล้วให้ @TechMgr และ @FinanceMgr สร้าง Prompt, Bot หรือโค้ด EA MT5')">🤖 เมล X -> Prompt/Bot/EA</span>
           <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">📈 วิเคราะห์ทอง + ส่งเข้าไลน์</span>
-          <span class="chip" onclick="runQuick('เขียนสคริปต์ TikTok AI แนวเทรดและระบบอัตโนมัติ')">🎬 สคริปต์ TikTok AI</span>
-          <span class="chip" onclick="runQuick('สรุปกำหนดการและงานสำคัญสัปดาห์นี้')">📋 สรุปกำหนดการสัปดาห์นี้</span>
         </div>
       </div>
     </div>
@@ -358,13 +361,13 @@
       <div class="input-row">
         <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
         <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">📎</button>
-        <textarea id="promptInput" rows="1" placeholder="พิมพ์คำสั่งหรือเป้าหมายให้ Grok Secretary (เพิ่มคำว่า 'ส่งเข้าไลน์' เพื่อส่งแจ้งเตือนอัตโนมัติ)..." onkeydown="handleKeyDown(event)"></textarea>
+        <textarea id="promptInput" rows="1" placeholder="สั่งงาน เช่น 'อ่านอีเมลล่าสุดแล้วสรุปงาน' หรือ 'เอาเมลจาก X ให้ @TechMgr สร้าง EA MT5'..." onkeydown="handleKeyDown(event)"></textarea>
         <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">🎤</button>
         <button class="btn btn-primary" onclick="sendCommand()">ส่ง ➤</button>
       </div>
       <div class="footer-bar">
         <span id="statusText"><span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed</span>
-        <span id="lineStatusText"><span class="status-dot" style="background:var(--warn);"></span>LINE: ยังไม่ตั้งค่า</span>
+        <span id="lineStatusText"><span class="status-dot" style="background:var(--warn);"></span>Proxy/LINE: ยังไม่ตั้งค่า</span>
         <span id="modelText">Model: openrouter/free</span>
       </div>
     </div>
@@ -373,7 +376,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="margin:0;">ตั้งค่า OpenRouter &amp; LINE</h3>
+        <h3 style="margin:0;">ตั้งค่า OpenRouter, Gmail &amp; LINE</h3>
         <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">🔄 อัปเดตโมเดลสด</button>
       </div>
 
@@ -397,16 +400,16 @@
       <div id="liveFetchStatus" style="font-size:11px;color:var(--muted);"></div>
 
       <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;" />
-      <div style="font-weight:700;font-size:13px;color:var(--line);">เชื่อมต่อ LINE Messaging API</div>
-
-      <label style="font-size:12px;">LINE Channel Access Token (จากแท็บ Messaging API > Issue)</label>
-      <input type="password" id="lineTokenInput" placeholder="วาง Channel access token ยาวๆ..." />
-
-      <label style="font-size:12px;">LINE User ID ของท่านประธาน (จากแท็บ Basic settings ขึ้นต้นด้วย U...)</label>
-      <input type="text" id="lineTargetInput" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+      <div style="font-weight:700;font-size:13px;color:var(--line);">ตัวกลาง Google Apps Script (ใช้ร่วมกันทั้ง LINE + Gmail)</div>
 
       <label style="font-size:12px;">Webhook / Proxy URL (Google Apps Script /exec)</label>
       <input type="text" id="lineProxyInput" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label style="font-size:12px;">LINE Channel Access Token</label>
+      <input type="password" id="lineTokenInput" placeholder="วาง Channel access token..." />
+
+      <label style="font-size:12px;">LINE User ID ของท่านประธาน (U...)</label>
+      <input type="text" id="lineTargetInput" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
 
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
         <button class="btn" onclick="closeSettings()">ยกเลิก</button>
@@ -417,10 +420,10 @@
 
   <script>
     const AGENTS = {
-      '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงิน เทรด XAUUSD/Forex/Crypto, MQL5 EA, Pine Script และ Risk Management ตอบกระชับ ชัดเจน เป็นระบบ',
-      '@TechMgr': 'คุณคือ @TechMgr ผู้เชี่ยวชาญเขียนโค้ด Python/React/TypeScript/PowerShell, API/Webhook, Telegram/LINE Bot และ VPS ตอบตรงประเด็นพร้อมโค้ดที่ใช้งานได้',
-      '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญสคริปต์ TikTok/YouTube, คอนเทนต์, Copywriting และ Prompt ภาพ/วิดีโอ AI เขียนให้น่าสนใจตั้งแต่ต้น',
-      '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญจัดตารางงาน สรุปเอกสาร/ข้อมูล วางแผนการเดินทาง และงานจัดการทั่วไป สรุปเป็นหัวข้ออ่านง่าย'
+      '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญอ่านอีเมลจาก kuck15io@gmail.com สรุปประเด็นสำคัญ แยกงานที่ต้องทำ (Action Items) และลำดับความสำคัญให้ชัดเจน',
+      '@TechMgr': 'คุณคือ @TechMgr ผู้เชี่ยวชาญนำข้อมูลหรือโพสต์จากอีเมลมาต่อยอดเป็น Prompt, Bot และโค้ด MQL5 EA สำหรับ MetaTrader 5 ที่พร้อมนำไปทดสอบและใช้งานจริง โค้ดต้องกระชับ ชัดเจน และระบุสมมติฐาน/เงื่อนไขสำคัญ',
+      '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงินและการเทรด แปลงไอเดียหรือกลยุทธ์จากอีเมลให้เป็น Trading Logic, Entry/Exit/SL/TP และ Risk Management ที่ใช้งานได้จริง',
+      '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญแปลงข้อมูลจากอีเมลหรือโพสต์ X ให้เป็นสคริปต์ TikTok/YouTube, โพสต์คอนเทนต์ และ AI Prompt ที่กระชับน่าสนใจ'
     };
 
     const STARTER_FREE_MODELS = [
@@ -436,6 +439,27 @@
     let isRecording = false;
     let cachedModels = [...STARTER_FREE_MODELS];
     let savedMessages = [];
+
+    async function forceAppUpdate() {
+      const btn = document.getElementById('forceUpdateBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ กำลังอัปเดต...';
+      }
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (_) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', Date.now().toString());
+      window.location.replace(url.toString());
+    }
 
     function loadConfig() {
       const apiKey = localStorage.getItem('or_api_key') || '';
@@ -457,17 +481,44 @@
         : `<span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed`;
 
       const lineEl = document.getElementById('lineStatusText');
-      lineEl.innerHTML = (lineToken && lineTarget)
-        ? `<span class="status-dot" style="background:var(--line);"></span>LINE Ready (${lineTarget.slice(0, 6)}...)`
-        : `<span class="status-dot" style="background:var(--warn);"></span>LINE: ยังไม่ตั้งค่า`;
+      lineEl.innerHTML = lineProxy
+        ? `<span class="status-dot" style="background:var(--line);"></span>Proxy Ready (LINE/Gmail)`
+        : `<span class="status-dot" style="background:var(--warn);"></span>Proxy: ยังไม่ใส่ลิงก์ /exec`;
 
       return { apiKey, leadModel, mgrModel, lineToken, lineTarget, lineProxy };
+    }
+
+    async function callAppsScriptProxy(payload) {
+      const { lineProxy } = loadConfig();
+      if (!lineProxy) {
+        throw new Error('กรุณากดปุ่ม "🔑 ตั้งค่า API / LINE" แล้ววางลิงก์ Google Apps Script (/exec) ก่อนครับ');
+      }
+      const res = await fetch(lineProxy, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`Proxy HTTP Error (${res.status})`);
+      return await res.json();
+    }
+
+    async function fetchGmailContext(userText) {
+      let query = 'in:inbox newer_than:5d';
+      if (/ยังไม่อ่าน|unread/i.test(userText)) query = 'is:unread newer_than:7d';
+      else if (/twitter|ทวิตเตอร์|x\b/i.test(userText)) query = '(twitter OR x.com OR repost OR โพสต์) newer_than:7d';
+
+      const data = await callAppsScriptProxy({ action: 'read_gmail', query, limit: 10 });
+      if (!data.ok) throw new Error(data.error || 'ไม่สามารถอ่าน Gmail ได้');
+      if (!data.emails || data.emails.length === 0) return 'ไม่พบอีเมลที่ตรงกับเงื่อนไขในช่วงเวลานี้';
+      return data.emails.map((m, i) =>
+        `${i + 1}. [${m.date}] จาก: ${m.from}\nหัวข้อ: ${m.subject}\nเนื้อหา: ${m.snippet}`
+      ).join('\n\n');
     }
 
     async function sendToLine(text) {
       const { lineToken, lineTarget, lineProxy } = loadConfig();
       if (!lineToken || !lineTarget) {
-        throw new Error('กรุณากดปุ่ม "🔑 ตั้งค่า API / LINE" แล้วกรอก LINE Channel Access Token และ User ID ก่อนครับ');
+        throw new Error('กรุณากรอก LINE Channel Access Token และ User ID ในหน้าตั้งค่าก่อนครับ');
       }
       const cleanText = String(text || '').trim().slice(0, 4900);
       const payload = {
@@ -476,12 +527,8 @@
       };
 
       if (lineProxy) {
-        const res = await fetch(lineProxy, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'push_line', lineToken, ...payload })
-        });
-        if (!res.ok) throw new Error(`Proxy Error (${res.status})`);
+        const res = await callAppsScriptProxy({ action: 'push_line', lineToken, ...payload });
+        if (!res.ok) throw new Error(`LINE Proxy Error: ${res.body || res.error || ''}`);
         return true;
       }
 
@@ -768,6 +815,7 @@
       const currentAtts = [...attachments];
       const attNames = currentAtts.map(a => a.name).join(', ');
       const autoPushLine = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line/i.test(text);
+      const needGmail = /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io|twitter|ทวิตเตอร์|repost|โพสต์/i.test(text);
 
       appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
 
@@ -780,16 +828,30 @@
         return;
       }
 
-      const logEl = appendMessage(`<strong>[Grok Secretary]</strong> กำลังวิเคราะห์คำสั่งและกระจายงานให้ทีมผู้จัดการ...`, 'log');
+      const logEl = appendMessage(`<strong>[Grok Secretary]</strong> กำลังวิเคราะห์คำสั่ง...`, 'log');
 
       try {
+        let externalContext = '';
+
+        if (needGmail) {
+          const mailLog = appendMessage(`<strong>[Gmail Connector]</strong> กำลังอ่านอีเมลจาก kuck15io@gmail.com...`, 'log');
+          try {
+            const mailData = await fetchGmailContext(text);
+            externalContext += `\n\n=== ข้อมูลอีเมลล่าสุดจาก kuck15io@gmail.com ===\n${mailData}`;
+            mailLog.innerHTML = `<strong>[Gmail Connector]</strong> ✅ ดึงข้อมูลอีเมลล่าสุดสำเร็จ`;
+          } catch (mailErr) {
+            mailLog.innerHTML = `<strong>[Gmail Connector แจ้งเตือน]</strong> ${escapeHtml(mailErr.message)}`;
+          }
+        }
+
         const recentHistory = history.slice(-6);
         const routerPrompt = `คุณคือ Grok Secretary หัวหน้าเลขา AI ของท่านประธาน (Boss)
+ข้อมูลต้นทางทั้งหมดมาจากอีเมล kuck15io@gmail.com (รวมถึงโพสต์/Repost จาก X/Twitter ที่ส่งต่อเข้าอีเมลด้วย)
 จงเลือกผู้จัดการที่ต้องรับผิดชอบงานนี้จากรายการต่อไปนี้:
-- @FinanceMgr (การเงิน, เทรด, MQL5, Pine Script, Risk)
-- @TechMgr (โค้ด, API, บอท, VPS, Automation, เชื่อมต่อระบบ/Gmail/Drive/LINE/Telegram)
-- @CreativeMgr (สคริปต์ TikTok/YT, คอนเทนต์, Copywriting, Prompt AI)
-- @OpsMgr (ตารางงาน, สรุปเอกสาร, แผนเดินทาง, งานทั่วไป)
+- @OpsMgr (อ่านสรุปอีเมลทั่วไป สรุปงาน นัดหมาย และสร้าง Action Items)
+- @TechMgr (นำข้อมูล/ไอเดียจากอีเมลหรือโพสต์ X มาสร้าง Prompt, บอท, โค้ด EA MT5 สำหรับ MetaTrader 5, สคริปต์ และระบบอัตโนมัติ)
+- @FinanceMgr (วิเคราะห์กลยุทธ์การเทรด XAUUSD/Forex/Crypto, เงื่อนไขเข้าออก, Risk Management และ Logic ของ EA/Indicator)
+- @CreativeMgr (แปลงเนื้อหา/โพสต์ในอีเมลเป็นสคริปต์ TikTok/YT, คอนเทนต์ หรือ Prompt สร้างภาพ/วิดีโอ)
 
 ให้ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่นนำหน้าหรือต่อท้าย:
 {"delegates":["@OpsMgr"],"brief":"สรุปงานย่อยสั้นๆ"}`;
@@ -813,8 +875,9 @@
             const lower = (text + ' ' + cleaned).toLowerCase();
             const guessed = [];
             if (/เทรด|ทอง|xau|forex|btc|หุ้น|mql|pine|risk|การเงิน/.test(lower)) guessed.push('@FinanceMgr');
-            if (/โค้ด|api|บอท|vps|gmail|drive|เชื่อมต่อ|อัตโนมัติ|line|ไลน์|telegram/.test(lower)) guessed.push('@TechMgr');
-            if (/tiktok|youtube|สคริปต์|คอนเทนต์|โพสต์|แคปชั่น/.test(lower)) guessed.push('@CreativeMgr');
+            if (/โค้ด|api|บอท|bot|ea|mt5|prompt|vps|สคริปต์/.test(lower)) guessed.push('@TechMgr');
+            if (/tiktok|youtube|คอนเทนต์|โพสต์|แคปชั่น/.test(lower)) guessed.push('@CreativeMgr');
+            if (/อีเมล|เมล|email|gmail|สรุปงาน/.test(lower)) guessed.push('@OpsMgr');
             if (guessed.length === 0) guessed.push('@OpsMgr');
             plan.delegates = guessed;
           }
@@ -830,7 +893,7 @@
         const subResults = [];
         for (const agentTag of targets) {
           const stepEl = appendMessage(`<strong>[${agentTag}]</strong> กำลังประมวลผลงาน...`, 'log');
-          const contentPayload = buildUserContent(`${plan.brief}\nคำสั่งต้นฉบับ: ${text}`, currentAtts);
+          const contentPayload = buildUserContent(`${plan.brief}\nคำสั่งต้นฉบับ: ${text}${externalContext}`, currentAtts);
           const reply = await callOpenRouter(apiKey, mgrModel, [
             { role: 'system', content: AGENTS[agentTag] },
             { role: 'user', content: contentPayload }
@@ -842,7 +905,7 @@
         const finalSummary = await callOpenRouter(apiKey, leadModel, [
           {
             role: 'system',
-            content: 'สรุปเฉพาะข้อมูลสำคัญจากผลลัพธ์ให้กระชับที่สุด ความยาวไม่เกิน 4-5 บรรทัด ห้ามมีคำเกริ่น คำลงท้าย คำขอโทษ หรือข้อความที่ไม่เกี่ยวกับข้อมูลตัวเลข/เงื่อนไขสำคัญ'
+            content: 'สรุปเฉพาะข้อมูลสำคัญจากผลลัพธ์ให้กระชับที่สุด ความยาวไม่เกิน 4-5 บรรทัด ห้ามมีคำเกริ่น คำลงท้าย คำขอโทษ หรือข้อความที่ไม่เกี่ยวกับข้อมูลตัวเลข/เงื่อนไข/งานสำคัญ'
           },
           {
             role: 'user',
@@ -879,7 +942,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
       });
     }
 
