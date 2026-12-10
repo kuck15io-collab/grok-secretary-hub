@@ -389,7 +389,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.5 Clean LINE Image & Payload Dispatch</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.6 Clean Reload & LINE Image Dispatch</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -700,9 +700,8 @@
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (_) {}
-      const url = new URL(window.location.href);
-      url.searchParams.set('v', Date.now().toString());
-      window.location.replace(url.toString());
+      const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+      window.location.replace(cleanUrl);
     }
 
     function loadConfig() {
