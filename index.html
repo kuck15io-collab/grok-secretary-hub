@@ -331,7 +331,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v2.6 LINE</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v2.7 LINE Concise</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -343,10 +343,8 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> • <em>พร้อมเชื่อมต่อ LINE</em>
-        <br><br>สวัสดีครับท่านประธาน (Boss) ระบบพร้อมรับคำสั่งจากทีมผู้จัดการทั้ง 4 ท่าน และส่งสรุปรายงานเข้า LINE ของท่านประธานแล้วครับ
-        <br><br>1. กดปุ่ม <strong>🔑 ตั้งค่า API / LINE</strong> ด้านบนขวา เพื่อใส่ <strong>LINE Channel Access Token</strong> และ <strong>User ID (U...)</strong>
-        <br>2. กดปุ่ม <strong>📲 เทส LINE</strong> เพื่อทดสอบส่งข้อความเข้าแชท LINE ทันทีครับ
+        <strong>Grok Secretary</strong> • <em>พร้อมเชื่อมต่อ LINE (โหมดสรุปกระชับ 4–5 บรรทัด)</em>
+        <br><br>สวัสดีครับท่านประธาน (Boss) ระบบพร้อมรับคำสั่งจากทีมผู้จัดการทั้ง 4 ท่าน และส่งสรุปสั้นกระชับเข้า LINE ทันทีครับ
         <div class="chips">
           <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">📈 วิเคราะห์ทอง + ส่งเข้าไลน์</span>
           <span class="chip" onclick="runQuick('เขียนสคริปต์ TikTok AI แนวเทรดและระบบอัตโนมัติ')">🎬 สคริปต์ TikTok AI</span>
@@ -407,8 +405,8 @@
       <label style="font-size:12px;">LINE User ID ของท่านประธาน (จากแท็บ Basic settings ขึ้นต้นด้วย U...)</label>
       <input type="text" id="lineTargetInput" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
 
-      <label style="font-size:12px;">Webhook / Proxy URL (เผื่อใช้ส่งผ่าน Apps Script กรณีติด CORS — ปล่อยว่างได้)</label>
-      <input type="text" id="lineProxyInput" placeholder="https://script.google.com/macros/s/.../exec (ไม่บังคับ)" />
+      <label style="font-size:12px;">Webhook / Proxy URL (Google Apps Script /exec)</label>
+      <input type="text" id="lineProxyInput" placeholder="https://script.google.com/macros/s/.../exec" />
 
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
         <button class="btn" onclick="closeSettings()">ยกเลิก</button>
@@ -471,9 +469,10 @@
       if (!lineToken || !lineTarget) {
         throw new Error('กรุณากดปุ่ม "🔑 ตั้งค่า API / LINE" แล้วกรอก LINE Channel Access Token และ User ID ก่อนครับ');
       }
+      const cleanText = String(text || '').trim().slice(0, 4900);
       const payload = {
         to: lineTarget,
-        messages: [{ type: 'text', text: String(text).slice(0, 4900) }]
+        messages: [{ type: 'text', text: cleanText }]
       };
 
       if (lineProxy) {
@@ -502,12 +501,12 @@
     }
 
     async function testLineConnection() {
-      const logEl = appendMessage(`<strong>[LINE Test]</strong> กำลังส่งข้อความทดสอบเข้า LINE ของท่านประธาน...`, 'log');
+      const logEl = appendMessage(`<strong>[LINE Test]</strong> กำลังส่งข้อความทดสอบเข้า LINE...`, 'log');
       try {
-        await sendToLine(`✅ ทดสอบการเชื่อมต่อสำเร็จ!\nGrok Secretary Command Hub พร้อมรายงานผลตรงเข้า LINE ของท่านประธานแล้วครับ (${new Date().toLocaleTimeString('th-TH')})`);
-        logEl.innerHTML = `<strong>[LINE Test]</strong> ✅ ส่งข้อความเข้า LINE สำเร็จแล้ว! เช็กแชทในมือถือได้เลยครับ`;
+        await sendToLine(`✅ ทดสอบเชื่อมต่อ LINE สำเร็จ (${new Date().toLocaleTimeString('th-TH')})`);
+        logEl.innerHTML = `<strong>[LINE Test]</strong> ✅ ส่งเข้า LINE สำเร็จแล้ว!`;
       } catch (err) {
-        logEl.innerHTML = `<strong>[LINE Test แจ้งเตือน]</strong> ${escapeHtml(err.message)}<br><small>หมายเหตุ: หากขึ้น Failed to fetch แปลว่าเบราว์เซอร์ติด CORS ของ LINE API ซึ่งแก้ได้ทันทีในขั้นถัดไปเมื่อเชื่อม Google Apps Script เป็นตัวกลางครับ</small>`;
+        logEl.innerHTML = `<strong>[LINE Test แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
       }
     }
 
@@ -841,8 +840,14 @@
         }
 
         const finalSummary = await callOpenRouter(apiKey, leadModel, [
-          { role: 'system', content: 'คุณคือ Grok Secretary สรุปรายงานการทำงานของทีมผู้จัดการให้ท่านประธาน (Boss) อย่างกระชับ ชัดเจน และเป็นระบบ' },
-          { role: 'user', content: `คำสั่งของท่านประธาน: ${text}\n\nผลลัพธ์จากทีมผู้จัดการ:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}` }
+          {
+            role: 'system',
+            content: 'สรุปเฉพาะข้อมูลสำคัญจากผลลัพธ์ให้กระชับที่สุด ความยาวไม่เกิน 4-5 บรรทัด ห้ามมีคำเกริ่น คำลงท้าย คำขอโทษ หรือข้อความที่ไม่เกี่ยวกับข้อมูลตัวเลข/เงื่อนไขสำคัญ'
+          },
+          {
+            role: 'user',
+            content: `คำสั่ง: ${text}\n\nข้อมูล:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}`
+          }
         ]);
 
         const msgIndex = savedMessages.push(finalSummary) - 1;
@@ -850,8 +855,8 @@
 
         if (autoPushLine) {
           try {
-            await sendToLine(`📋 รายงานจาก Grok Secretary:\n\n${finalSummary}`);
-            appendMessage(`<strong>[LINE]</strong> ✅ ส่งรายงานเข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
+            await sendToLine(finalSummary);
+            appendMessage(`<strong>[LINE]</strong> ✅ ส่งสรุปเข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
           } catch (lineErr) {
             appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(lineErr.message)}`, 'log');
           }
