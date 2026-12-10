@@ -368,7 +368,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.4 Action Buttons &amp; Full Code</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7 Full-Body Gmail + Multi-Asset EA Prompt</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -456,13 +456,21 @@
   <script>
     const AGENTS = {
       '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญอ่านอีเมลจาก kuck15io@gmail.com สรุปประเด็นสำคัญ แยกงานที่ต้องทำ (Action Items) และลำดับความสำคัญให้ชัดเจน',
-      '@TechMgr': `คุณคือ @TechMgr ผู้เชี่ยวชาญด้าน Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ
-เมื่อได้รับข้อมูลจากอีเมลเพื่อสร้าง Prompt, EA MT5 และ Bot ให้ปฏิบัติดังนี้:
-1. แยกงานเป็น 3 ส่วน: Prompt / EA MT5 / Bot และเรียงระดับความง่าย-ยาก (ทำตัวที่ง่ายที่สุดก่อนเสมอ)
-2. วางชิ้นงานตัวที่ง่ายที่สุดแบบเต็มรูปแบบให้พร้อมคัดลอกนำไปใช้งานได้ทันที (ครอบด้วย \`\`\`text หรือ \`\`\`mql5 / \`\`\`python)
-3. ลงท้ายด้วยคำถามให้ท่านประธานเลือกทำตัวถัดไปอย่างชัดเจนว่า:
-- ให้ @TechMgr ทำ EA MT5 (MQL5) ต่อเป็นตัวที่ 2 เลยไหมครับ (ระบุคู่เงิน/สินทรัพย์ เช่น XAUUSD และไทม์เฟรมที่ต้องการได้เลยครับ)
-- หรืออยากให้ทำ Bot ต่อ หรือปรับแก้ Prompt ชุดนี้ก่อนครับ`,
+      '@TechMgr': `คุณคือ @TechMgr ผู้เชี่ยวชาญด้าน MQL5 และการเขียน Expert Advisor (EA) สำหรับ MetaTrader 5 รวมถึงเทคนิค ICT (Inner Circle Trader) และ Prompt Engineering
+
+เมื่อท่านประธานสั่งให้สร้าง Prompt สำหรับนำไปสร้าง EA MT5 ให้ตรวจจับ "สินทรัพย์ใดก็ได้" ที่ปรากฏในอีเมลหรือคำสั่ง (เช่น ทองคำ/XAUUSD, น้ำมัน/USOIL, คริปโต/BTCUSD/ETHUSD, ดัชนี/USTEC/US30, ฟอเร็กซ์, หุ้นไทย/หุ้นต่างประเทศ หรือสินทรัพย์ที่ระบุชื่อ/สัญลักษณ์ในอีเมล) แล้วนำสินทรัพย์นั้นมาใส่ใน Prompt สำเร็จรูปทันที
+
+ให้สร้าง "เฉพาะตัว Prompt ที่นำไปวางใน AI แล้วสร้างโค้ด MQL5 EA ได้ทันที" โดยห้ามใส่คำว่า "ไม่ต้องเขียนโค้ดจริง" หรือ "ห้ามแต่งกฎขึ้นมาเอง" และห้ามใส่ข้อความคุยแทรกปะปนในบล็อก Prompt
+
+ให้วาง Prompt สำเร็จรูปไว้ในบล็อก \`\`\`text ตามโครงสร้างนี้:
+- บทบาทผู้เชี่ยวชาญ MQL5 EA สำหรับ MetaTrader 5 และ ICT Concepts ที่เขียนโค้ด MQL5 (.mq5) ฉบับเต็มพร้อมคอมไพล์ใช้งานได้จริงทันที
+- ระบุสินทรัพย์ที่ตรวจพบจากอีเมล/คำสั่งอย่างชัดเจน (หรือรองรับทุกสินทรัพย์ที่เทรดบน MT5 ได้อัตโนมัติ โดยปรับค่าจุด/ทศนิยม/ระยะ Buffer ตาม `_Point`, `_Digits`, ATR และ Spread ของสินทรัพย์นั้นๆ) พร้อมไทม์เฟรม Bias (เช่น H1) และ Entry (เช่น M15)
+- กฎการเข้าเทรด (Buy / Sell Setup จาก Premium/Discount, Liquidity Sweep, MSS/BOS, FVG/OB)
+- จุด SL / TP / Trailing Stop ที่อ้างอิงโครงสร้างราคาของสินทรัพย์นั้นๆ และ Risk-to-Reward
+- ระบบป้องกันความเสี่ยงบังคับ: คำนวณ Lot ตาม RiskPercent, MaxSpread, DailyMaxLoss, MaxTradePerDay, KillZone, MagicNumber
+- ข้อกำหนด: เขียนโค้ด MQL5 (.mq5) ฉบับเต็ม ห้ามย่อ คอมไพล์ผ่านบน MetaEditor และสรุปค่า Input ที่ควรตั้งก่อน Backtest
+
+หลังจบ Prompt ให้ถามสั้นๆ 1 ข้อว่าต้องการปรับแก้เงื่อนไขใน Prompt หรือสั่งให้ทำโค้ด MQL5 EA สำหรับสินทรัพย์นี้ต่อเลยไหมครับ`,
       '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงินและการเทรด แปลงไอเดียหรือกลยุทธ์จากอีเมลให้เป็น Trading Logic, Entry/Exit/SL/TP และ Risk Management ที่ใช้งานได้จริง',
       '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญแปลงข้อมูลจากอีเมลหรือโพสต์ X ให้เป็นสคริปต์ TikTok/YouTube, โพสต์คอนเทนต์ และ AI Prompt ที่กระชับน่าสนใจ'
     };
@@ -482,13 +490,72 @@
     let savedMessages = [];
     let pendingTechFollowup = null;
 
+    function detectAssetFromContext(text) {
+      const s = String(text || '');
+      const knownMap = [
+        [/xauusd|xau|ทองคำแท่ง|ทองคำ|ทอง|gold/i, 'XAUUSD'],
+        [/xagusd|xag|แร่เงิน|silver/i, 'XAGUSD'],
+        [/usoil|wti|น้ำมันดิบ|น้ำมัน|crude oil/i, 'USOIL'],
+        [/brent|ukoil/i, 'BRENT'],
+        [/btcusd|btc|bitcoin|บิตคอยน์/i, 'BTCUSD'],
+        [/ethusd|eth|ethereum|อีเธอเรียม/i, 'ETHUSD'],
+        [/solusd|sol|solana/i, 'SOLUSD'],
+        [/xrpusd|xrp|ripple/i, 'XRPUSD'],
+        [/bnbusd|bnb/i, 'BNBUSD'],
+        [/ustec|nasdaq|ndx|nq|นาสแด็ก/i, 'USTEC'],
+        [/us30|dow\s*jones|dj30|djia/i, 'US30'],
+        [/us500|s&p\s*500|spx|es/i, 'US500'],
+        [/eurusd/i, 'EURUSD'],
+        [/gbpusd/i, 'GBPUSD'],
+        [/usdjpy/i, 'USDJPY'],
+        [/eurjpy/i, 'EURJPY'],
+        [/gbpjpy/i, 'GBPJPY'],
+        [/audusd/i, 'AUDUSD'],
+        [/nvda/i, 'NVDA'],
+        [/tsla/i, 'TSLA'],
+        [/aapl/i, 'AAPL'],
+        [/msft/i, 'MSFT'],
+        [/googl/i, 'GOOGL'],
+        [/amzn/i, 'AMZN'],
+        [/meta/i, 'META'],
+        [/pltr/i, 'PLTR'],
+        [/pttep/i, 'PTTEP'],
+        [/delta/i, 'DELTA'],
+        [/advanc/i, 'ADVANC'],
+        [/gulf/i, 'GULF'],
+        [/tisco/i, 'TISCO'],
+        [/kkp/i, 'KKP'],
+        [/scb/i, 'SCB']
+      ];
+      for (const [rx, sym] of knownMap) {
+        if (rx.test(s)) return sym;
+      }
+
+      const explicitMatch = s.match(/(?:symbol|สินทรัพย์|คู่เงิน|หุ้น|เหรียญ|ticker|asset)\s*[:=]?\s*([A-Z0-9._-]{1,15})/i);
+      if (explicitMatch && explicitMatch[1]) {
+        const cand = explicitMatch[1].toUpperCase();
+        if (!['MT5', 'MQL5', 'ICT', 'FVG', 'OB', 'BOS', 'MSS', 'SL', 'TP', 'BOT', 'EA', 'API', 'LINE', 'GMAIL'].includes(cand)) {
+          return cand;
+        }
+      }
+
+      const upperMatches = s.match(/\b[A-Z]{1,8}(?:USD|JPY|EUR|GBP|AUD|CAD|CHF|THB)?\b/g) || [];
+      const stopTokens = new Set(['HTTP', 'HTTPS', 'HTML', 'JSON', 'TEXT', 'MQL5', 'MT5', 'ICT', 'FVG', 'OB', 'BOS', 'MSS', 'SL', 'TP', 'RR', 'ATR', 'GMT', 'UTC', 'AI', 'EA', 'BOT', 'API', 'URL', 'COM', 'STATUS', 'SET', 'TFEX']);
+      for (const tok of upperMatches) {
+        if (!stopTokens.has(tok) && tok.length >= 1) return tok;
+      }
+
+      return 'AUTO_DETECT_FROM_EMAIL_OR_CHART';
+    }
+
     function isPromptOrCodeTask(text, extra = '') {
       return /prompt|พร้อมพท์|ea\s*mt5|mql5|อีเอ|bot|บอท|โค้ด|code|สคริปต์|script/i.test(`${text} ${extra}`);
     }
 
     function extractCopyableBlock(rawText) {
       const str = String(rawText || '').trim();
-      const fenceMatch = str.match(/```(?:[a-zA-Z0-9_-]+)?\n([\s\S]*?)```/);
+      const fenceMatch = str.match(/```(?:[a-zA-Z0-9_-]+)?
+([\s\S]*?)```/);
       if (fenceMatch && fenceMatch[1]) {
         return fenceMatch[1].trim();
       }
@@ -660,14 +727,15 @@
     async function fetchGmailContext(userText) {
       let query = 'in:inbox newer_than:5d';
       if (/ยังไม่อ่าน|unread/i.test(userText)) query = 'is:unread newer_than:7d';
-      else if (/twitter|ทวิตเตอร์|x\b/i.test(userText)) query = '(twitter OR x.com OR repost OR โพสต์) newer_than:7d';
+      else if (/twitter|ทวิตเตอร์|x /i.test(userText)) query = '(twitter OR x.com OR repost OR โพสต์ OR ict OR mt5 OR mql5 OR ea) newer_than:7d';
 
       const data = await callAppsScriptProxy({ action: 'read_gmail', query, limit: 10 });
       if (!data.ok) throw new Error(data.error || 'ไม่สามารถอ่าน Gmail ได้');
       if (!data.emails || data.emails.length === 0) return 'ไม่พบอีเมลที่ตรงกับเงื่อนไขในช่วงเวลานี้';
-      return data.emails.map((m, i) =>
-        `${i + 1}. [${m.date}] จาก: ${m.from}\nหัวข้อ: ${m.subject}\nเนื้อหา: ${m.snippet}`
-      ).join('\n\n');
+      return data.emails.map((m, i) => {
+        const bodyText = String(m.body || m.text || m.snippet || '').trim().slice(0, 3500);
+        return `${i + 1}. [${m.date}] จาก: ${m.from}\nหัวข้อ: ${m.subject}\nเนื้อหา: ${bodyText}`;
+      }).join('\n\n');
     }
 
     async function sendToLine(text) {
@@ -949,7 +1017,10 @@
       let combinedText = text || 'ช่วยตรวจสอบไฟล์ที่แนบมา';
       for (const att of currentAttachments) {
         if (att.kind === 'text') {
-          combinedText += `\n\n--- ไฟล์แนบ: ${att.name} ---\n${att.text}`;
+          combinedText += `
+
+--- ไฟล์แนบ: ${att.name} ---
+${att.text}`;
         }
       }
       parts.push({ type: 'text', text: combinedText });
@@ -993,7 +1064,10 @@
           const mailLog = appendMessage(`<strong>[Gmail Connector]</strong> กำลังอ่านอีเมลจาก kuck15io@gmail.com...`, 'log');
           try {
             const mailData = await fetchGmailContext(text);
-            externalContext += `\n\n=== ข้อมูลอีเมลล่าสุดจาก kuck15io@gmail.com ===\n${mailData}`;
+            externalContext += `
+
+=== ข้อมูลอีเมลล่าสุดจาก kuck15io@gmail.com ===
+${mailData}`;
             mailLog.innerHTML = `<strong>[Gmail Connector]</strong> ✅ ดึงข้อมูลอีเมลล่าสุดสำเร็จ`;
           } catch (mailErr) {
             mailLog.innerHTML = `<strong>[Gmail Connector แจ้งเตือน]</strong> ${escapeHtml(mailErr.message)}`;
@@ -1011,12 +1085,25 @@
           logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบเต็มพร้อมปุ่มตัวเลือกและปุ่มคัดลอก`;
 
           const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" แบบเต็มรูปแบบ...`, 'log');
-          const followupPrompt = `ท่านประธานเลือก/ตอบว่า: "${text}"
+          const isPromptTrack = /prompt|พร้อมพท์/i.test(pickedTrack);
+          const detectedAsset = detectAssetFromContext(`${ctx.sourceContext} ${text}`);
+          const followupPrompt = isPromptTrack
+            ? `ท่านประธานเลือก/ตอบว่า: "${text}"
+สินทรัพย์ที่ตรวจพบจากบริบท/อีเมล: "${detectedAsset}" (หากในบริบทมีชื่อหรือสัญลักษณ์สินทรัพย์อื่นที่เฉพาะเจาะจงกว่า ให้ใช้ชื่อ/สัญลักษณ์สินทรัพย์นั้นเป็นหลัก และออกแบบให้รองรับได้ทุกสินทรัพย์บน MT5)
+จงสร้าง "Prompt สำเร็จรูปสำหรับนำไปวางใน AI เพื่อสร้างโค้ด MQL5 EA สำหรับ MetaTrader 5 ได้ทันที" โดยอ้างอิงบริบทเดิม:
+${ctx.sourceContext}
+
+เงื่อนไขบังคับของ Prompt ที่สร้าง:
+- วางเฉพาะเนื้อหา Prompt ไว้ในบล็อก \`\`\`text พร้อมกดคัดลอกนำไปวางใน Claude หรือ AI เจ้าอื่นได้ทันที
+- ในตัว Prompt ต้องระบุสินทรัพย์ที่ตรวจพบจากอีเมล/บริบท (หรือรองรับทุกสินทรัพย์ที่เทรดบน MT5 ได้อัตโนมัติ โดยปรับค่าจุด/ทศนิยม/ระยะ Buffer ตาม _Point, _Digits, ATR และ Spread ของสินทรัพย์นั้นๆ) และสั่งให้ AI เขียนโค้ด MQL5 (.mq5) ฉบับเต็มพร้อมคอมไพล์ใช้งานได้จริงผ่าน MetaEditor (ใช้ #include <Trade\Trade.mqh> ให้ครบทุกฟังก์ชัน ห้ามใส่คอมเมนต์ละเว้นโค้ดอย่าง // ... rest of code ... และห้ามใส่คำว่า "ไม่ต้องเขียนโค้ดจริง" หรือติดขัดหากไม่มีข้อมูลโพสต์ภายนอก)
+- ในตัว Prompt ต้องระบุ Entry Logic (Premium/Discount, Liquidity Sweep, MSS/BOS, FVG/OB), SL/TP/Trailing, และ Risk Management (RiskPercent, MaxSpread, DailyMaxLoss, MaxTradePerDay, KillZone, MagicNumber)
+- ด้านนอกบล็อก Prompt ให้ถามสั้นๆ ว่าต้องการปรับแก้เงื่อนไขใน Prompt หรือให้สร้างโค้ด MQL5 EA สำหรับสินทรัพย์นี้ต่อเลยไหมครับ`
+            : `ท่านประธานเลือก/ตอบว่า: "${text}"
 จงสร้างชิ้นงาน "${pickedTrack}" แบบเต็มรูปแบบ (ห้ามย่อ) พร้อมใช้งาน/ตรวจสอบได้ทันที โดยอ้างอิงบริบทเดิม:
 ${ctx.sourceContext}
 
 เงื่อนไข:
-- วางโค้ดหรือ Prompt หลักไว้ในบล็อก \`\`\` เพื่อให้พร้อมกดคัดลอกนำไปวางได้ทันที
+- วางโค้ดหรือชิ้นงานหลักไว้ในบล็อก \`\`\` เพื่อให้พร้อมกดคัดลอกนำไปวางได้ทันที
 - ตอนท้ายให้ถามท่านประธานชัดเจนว่าต้องการทำตัวถัดไปหรือปรับแก้ส่วนไหนต่อครับ`;
 
           const techReply = await callOpenRouter(apiKey, mgrModel, [
@@ -1029,7 +1116,10 @@ ${ctx.sourceContext}
           stepEl.outerHTML = `<div class="msg">${renderFullOutputCard(`@TechMgr (${escapeHtml(pickedTrack)} — พร้อมใช้งานและเลือกทำต่อ)`, techReply, { showCopy: true, showLine: false, choices })}</div>`;
 
           pendingTechFollowup = {
-            sourceContext: `${ctx.sourceContext}\n\n[ชิ้นงานที่สร้างแล้ว - ${pickedTrack}]:\n${techReply}`,
+            sourceContext: `${ctx.sourceContext}
+
+[ชิ้นงานที่สร้างแล้ว - ${pickedTrack}]:
+${techReply}`,
             completed: [...ctx.completed, pickedTrack],
             remaining: remainingAfter
           };
@@ -1088,7 +1178,8 @@ ${ctx.sourceContext}
         const subResults = [];
         for (const agentTag of targets) {
           const stepEl = appendMessage(`<strong>[${agentTag}]</strong> กำลังประมวลผลงาน...`, 'log');
-          const contentPayload = buildUserContent(`${plan.brief}\nคำสั่งต้นฉบับ: ${text}${externalContext}`, currentAtts);
+          const contentPayload = buildUserContent(`${plan.brief}
+คำสั่งต้นฉบับ: ${text}${externalContext}`, currentAtts);
           const reply = await callOpenRouter(apiKey, mgrModel, [
             { role: 'system', content: AGENTS[agentTag] },
             { role: 'user', content: contentPayload }
@@ -1104,7 +1195,11 @@ ${ctx.sourceContext}
 
           if (agentTag === '@TechMgr' && /prompt|ea\s*mt5|bot/i.test(text + ' ' + externalContext)) {
             pendingTechFollowup = {
-              sourceContext: `${plan.brief}\n${externalContext}\n\n[ผลงานรอบแรกจาก @TechMgr]:\n${reply}`,
+              sourceContext: `${plan.brief}
+${externalContext}
+
+[ผลงานรอบแรกจาก @TechMgr]:
+${reply}`,
               completed: ['Prompt'],
               remaining: ['EA MT5', 'Bot']
             };
@@ -1113,7 +1208,9 @@ ${ctx.sourceContext}
 
         if (isCodeMode) {
           history.push({ role: 'user', content: text || attNames });
-          history.push({ role: 'assistant', content: subResults.map(r => r.output).join('\n\n') });
+          history.push({ role: 'assistant', content: subResults.map(r => r.output).join('
+
+') });
           return;
         }
 
@@ -1124,7 +1221,12 @@ ${ctx.sourceContext}
           },
           {
             role: 'user',
-            content: `คำสั่ง: ${text}\n\nข้อมูล:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}`
+            content: `คำสั่ง: ${text}
+
+ข้อมูล:
+${subResults.map(r => `[${r.agent}]: ${r.output}`).join('
+
+')}`
           }
         ]);
 
@@ -1155,7 +1257,8 @@ ${ctx.sourceContext}
     }
 
     function formatRichText(str) {
-      return escapePlain(str).replace(/\n/g, '<br>');
+      return escapePlain(str).replace(/
+/g, '<br>');
     }
 
     function escapeHtml(str) {
