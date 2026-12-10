@@ -389,7 +389,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.3 Clean LINE Image Dispatch</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.4 Universal LINE Dispatch (Links, Images, Code, Any Format)</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -402,9 +402,10 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> &bull; <em>ส่งรูปภาพและข้อความเข้า LINE สะอาด ไม่พ่น Base64 ยาว</em>
-        <br><br>สวัสดีครับท่านประธาน แนบรูปภาพหรือวางลิงก์รูปภาพ แล้วพิมพ์ <strong>"ส่งเข้าไลน์"</strong> หรือกดปุ่ม <strong>📲 ส่งสรุปนี้เข้า LINE</strong> ได้เลยครับ
+        <strong>Grok Secretary</strong> &bull; <em>อ่านอีเมล kuck15io@gmail.com + แสดงปุ่มคำถามให้เลือก + โค้ด/ข้อความเต็มพร้อมก๊อปวาง</em>
+        <br><br>สวัสดีครับท่านประธาน เมื่อระบบทำงานเสร็จจะมีปุ่มตัวเลือกตามคำถามที่ถามกลับให้กดเลือกได้ทันที และแสดงผลเป็นข้อความเต็มรูปแบบหรือกล่องโค้ดพร้อมปุ่มคัดลอกครับ
         <div class="chips">
+          <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">&#128231; อ่านเมล -&gt; @TechMgr ทำตัวง่ายสุดก่อน</span>
           <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">&#128203; เช็กอีเมล + สรุปงาน</span>
           <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
         </div>
@@ -415,8 +416,8 @@
       <div class="attachments-preview" id="attachmentsPreview"></div>
       <div class="input-row">
         <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
-        <button type="button" class="icon-btn" title="แนบรูปหรือไฟล์" onclick="document.getElementById('fileInput').click()">&#128206;</button>
-        <textarea id="promptInput" rows="1" placeholder="แนบรูปหรือพิมพ์คำสั่ง แล้วส่งเข้าไลน์ได้เลย..." onkeydown="handleKeyDown(event)"></textarea>
+        <button type="button" class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">&#128206;</button>
+        <textarea id="promptInput" rows="1" placeholder="สั่งงาน หรือกดปุ่มตัวเลือกคำถามจากเลขาได้เลย..." onkeydown="handleKeyDown(event)"></textarea>
         <button type="button" class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">&#127908;</button>
         <button type="button" class="btn btn-primary" onclick="sendCommand()">ส่ง &#10148;</button>
       </div>
@@ -455,7 +456,7 @@
       <div id="liveFetchStatus" style="font-size:11px;color:var(--muted);"></div>
 
       <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;" />
-      <div style="font-weight:700;font-size:13px;color:var(--line);">ตัวกลาง Google Apps Script (ใช้ร่วมกันทั้ง LINE + Gmail + รูปภาพ)</div>
+      <div style="font-weight:700;font-size:13px;color:var(--line);">ตัวกลาง Google Apps Script (ใช้ร่วมกันทั้ง LINE + Gmail)</div>
 
       <label style="font-size:12px;">Webhook / Proxy URL (Google Apps Script /exec)</label>
       <input type="text" id="lineProxyInput" placeholder="https://script.google.com/macros/s/.../exec" />
@@ -474,6 +475,27 @@
   </div>
 
   <script>
+    const AGENTS = {
+      '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญอ่านอีเมลจาก kuck15io@gmail.com สรุปประเด็นสำคัญ แยกงานที่ต้องทำ (Action Items) และลำดับความสำคัญให้ชัดเจน',
+      '@TechMgr': `คุณคือ @TechMgr ผู้เชี่ยวชาญด้าน MQL5 และการเขียน Expert Advisor (EA) สำหรับ MetaTrader 5 รวมถึงเทคนิค ICT (Inner Circle Trader) และ Prompt Engineering
+
+เมื่อท่านประธานสั่งให้สร้าง Prompt สำหรับนำไปสร้าง EA MT5 ให้ตรวจจับ "สินทรัพย์ใดก็ได้" ที่ปรากฏในอีเมลหรือคำสั่ง (เช่น ทองคำ/XAUUSD, น้ำมัน/USOIL, คริปโต/BTCUSD/ETHUSD, ดัชนี/USTEC/US30, ฟอเร็กซ์, หุ้นไทย/หุ้นต่างประเทศ หรือสินทรัพย์ที่ระบุชื่อ/สัญลักษณ์ในอีเมล) แล้วนำสินทรัพย์นั้นมาใส่ใน Prompt สำเร็จรูปทันที
+
+ให้สร้าง "เฉพาะตัว Prompt ที่นำไปวางใน AI แล้วสร้างโค้ด MQL5 EA ได้ทันที" โดยห้ามใส่คำว่า "ไม่ต้องเขียนโค้ดจริง" หรือ "ห้ามแต่งกฎขึ้นมาเอง" และห้ามใส่ข้อความคุยแทรกปะปนในบล็อก Prompt
+
+ให้วาง Prompt สำเร็จรูปไว้ในบล็อก \`\`\`text ตามโครงสร้างนี้:
+- บทบาทผู้เชี่ยวชาญ MQL5 EA สำหรับ MetaTrader 5 และ ICT Concepts ที่เขียนโค้ด MQL5 (.mq5) ฉบับเต็มพร้อมคอมไพล์ใช้งานได้จริงทันที
+- ระบุสินทรัพย์ที่ตรวจพบจากอีเมล/คำสั่งอย่างชัดเจน (หรือรองรับทุกสินทรัพย์ที่เทรดบน MT5 ได้อัตโนมัติ โดยปรับค่าจุด/ทศนิยม/ระยะ Buffer ตาม \`_Point\`, \`_Digits\`, ATR และ Spread ของสินทรัพย์นั้นๆ) พร้อมไทม์เฟรม Bias (เช่น H1) และ Entry (เช่น M15)
+- กฎการเข้าเทรด (Buy / Sell Setup จาก Premium/Discount, Liquidity Sweep, MSS/BOS, FVG/OB)
+- จุด SL / TP / Trailing Stop ที่อ้างอิงโครงสร้างราคาของสินทรัพย์นั้นๆ และ Risk-to-Reward
+- ระบบป้องกันความเสี่ยงบังคับ: คำนวณ Lot ตาม RiskPercent, MaxSpread, DailyMaxLoss, MaxTradePerDay, KillZone, MagicNumber
+- ข้อกำหนด: เขียนโค้ด MQL5 (.mq5) ฉบับเต็ม ห้ามย่อ คอมไพล์ผ่านบน MetaEditor และสรุปค่า Input ที่ควรตั้งก่อน Backtest
+
+หลังจบ Prompt ให้ถามสั้นๆ 1 ข้อว่าต้องการปรับแก้เงื่อนไขใน Prompt หรือสั่งให้ทำโค้ด MQL5 EA สำหรับสินทรัพย์นี้ต่อเลยไหมครับ`,
+      '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงินและการเทรด แปลงไอเดียหรือกลยุทธ์จากอีเมลให้เป็น Trading Logic, Entry/Exit/SL/TP และ Risk Management ที่ใช้งานได้จริง',
+      '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญแปลงข้อมูลจากอีเมลหรือโพสต์ X ให้เป็นสคริปต์ TikTok/YouTube, โพสต์คอนเทนต์ และ AI Prompt ที่กระชับน่าสนใจ'
+    };
+
     const STARTER_FREE_MODELS = [
       { id: 'openrouter/free', name: 'OpenRouter Free Auto Router (เลือกโมเดลฟรีให้อัตโนมัติ)', isFree: true, hasVision: true },
       { id: 'google/gemma-4-31b-it:free', name: 'Google: Gemma 4 31B Instruct (free)', isFree: true, hasVision: true },
@@ -487,18 +509,116 @@
     let isRecording = false;
     let cachedModels = [...STARTER_FREE_MODELS];
     let savedMessages = [];
+    let pendingTechFollowup = null;
     let lastGeneratedImages = [];
     let lastOutputPayload = { text: '', code: '', urls: [], images: [] };
+
+    function detectAssetFromContext(text) {
+      const s = String(text || '');
+      const knownMap = [
+        [/xauusd|xau|ทองคำแท่ง|ทองคำ|ทอง|gold/i, 'XAUUSD'],
+        [/xagusd|xag|แร่เงิน|silver/i, 'XAGUSD'],
+        [/usoil|wti|น้ำมันดิบ|น้ำมัน|crude oil/i, 'USOIL'],
+        [/brent|ukoil/i, 'BRENT'],
+        [/btcusd|btc|bitcoin|บิตคอยน์/i, 'BTCUSD'],
+        [/ethusd|eth|ethereum|อีเธอเรียม/i, 'ETHUSD'],
+        [/solusd|sol|solana/i, 'SOLUSD'],
+        [/xrpusd|xrp|ripple/i, 'XRPUSD'],
+        [/bnbusd|bnb/i, 'BNBUSD'],
+        [/ustec|nasdaq|ndx|nq|นาสแด็ก/i, 'USTEC'],
+        [/us30|dow\s*jones|dj30|djia/i, 'US30'],
+        [/us500|s&p\s*500|spx|es/i, 'US500'],
+        [/eurusd/i, 'EURUSD'],
+        [/gbpusd/i, 'GBPUSD'],
+        [/usdjpy/i, 'USDJPY'],
+        [/eurjpy/i, 'EURJPY'],
+        [/gbpjpy/i, 'GBPJPY'],
+        [/audusd/i, 'AUDUSD'],
+        [/nvda/i, 'NVDA'],
+        [/tsla/i, 'TSLA'],
+        [/aapl/i, 'AAPL'],
+        [/msft/i, 'MSFT'],
+        [/googl/i, 'GOOGL'],
+        [/amzn/i, 'AMZN'],
+        [/meta/i, 'META'],
+        [/pltr/i, 'PLTR'],
+        [/pttep/i, 'PTTEP'],
+        [/delta/i, 'DELTA'],
+        [/advanc/i, 'ADVANC'],
+        [/gulf/i, 'GULF'],
+        [/tisco/i, 'TISCO'],
+        [/kkp/i, 'KKP'],
+        [/scb/i, 'SCB']
+      ];
+      for (const [rx, sym] of knownMap) {
+        if (rx.test(s)) return sym;
+      }
+
+      const explicitMatch = s.match(/(?:symbol|สินทรัพย์|คู่เงิน|หุ้น|เหรียญ|ticker|asset)\s*[:=]?\s*([A-Z0-9._-]{1,15})/i);
+      if (explicitMatch && explicitMatch[1]) {
+        const cand = explicitMatch[1].toUpperCase();
+        if (!['MT5', 'MQL5', 'ICT', 'FVG', 'OB', 'BOS', 'MSS', 'SL', 'TP', 'BOT', 'EA', 'API', 'LINE', 'GMAIL'].includes(cand)) {
+          return cand;
+        }
+      }
+
+      const upperMatches = s.match(/\b[A-Z]{1,8}(?:USD|JPY|EUR|GBP|AUD|CAD|CHF|THB)?\b/g) || [];
+      const stopTokens = new Set(['HTTP', 'HTTPS', 'HTML', 'JSON', 'TEXT', 'MQL5', 'MT5', 'ICT', 'FVG', 'OB', 'BOS', 'MSS', 'SL', 'TP', 'RR', 'ATR', 'GMT', 'UTC', 'AI', 'EA', 'BOT', 'API', 'URL', 'COM', 'STATUS', 'SET', 'TFEX']);
+      for (const tok of upperMatches) {
+        if (!stopTokens.has(tok) && tok.length >= 1) return tok;
+      }
+
+      return 'AUTO_DETECT_FROM_EMAIL_OR_CHART';
+    }
+
+    function isPromptOrCodeTask(text, extra = '') {
+      return /prompt|พร้อมพท์|ea\s*mt5|mql5|อีเอ|bot|บอท|โค้ด|code|สคริปต์|script/i.test(`${text} ${extra}`);
+    }
 
     function extractCopyableBlock(rawText) {
       const str = String(rawText || '').trim();
       const fenceMatch = str.match(/```(?:[a-zA-Z0-9_-]+)?\r?\n([\s\S]*?)```/);
-      if (fenceMatch && fenceMatch[1]) return fenceMatch[1].trim();
+      if (fenceMatch && fenceMatch[1]) {
+        return fenceMatch[1].trim();
+      }
       return str;
     }
 
+    function buildQuestionChoices(replyText, remainingTracks = ['EA MT5 (MQL5)', 'Bot', 'ปรับแก้ Prompt']) {
+      const choices = [];
+      const text = String(replyText || '');
+
+      if (/ea\s*mt5|mql5|อีเอ/i.test(text) || remainingTracks.some(t => /ea|mt5/i.test(t))) {
+        choices.push({
+          label: '⚙️ ทำ EA MT5 ต่อ (XAUUSD M15)',
+          command: 'เอา EA MT5 (MQL5) ต่อเลยครับ กำหนดคู่เงิน XAUUSD ไทม์เฟรม M15 แสดงโค้ดเต็มพร้อมกดก๊อปวางได้เลย'
+        });
+      }
+      if (/bot|บอท/i.test(text) || remainingTracks.some(t => /bot|บอท/i.test(t))) {
+        choices.push({
+          label: '🤖 ทำ Bot ต่อ',
+          command: 'เอา Bot ต่อเลยครับ แสดงโค้ดและโครงสร้างเต็มรูปแบบพร้อมกดก๊อปวางได้เลย'
+        });
+      }
+      if (/prompt|พร้อมพท์/i.test(text)) {
+        choices.push({
+          label: '✏️ ปรับแก้ Prompt',
+          command: 'ช่วยปรับแก้ Prompt ชุดนี้ให้รัดกุมและพร้อมใช้งานยิ่งขึ้น แสดงข้อความเต็มพร้อมกดก๊อปวางได้เลย'
+        });
+      }
+
+      if (choices.length === 0) {
+        choices.push({
+          label: '✅ ดำเนินการต่อตามคำถาม',
+          command: 'ดำเนินการต่อตามคำถามล่าสุดเลยครับ แสดงผลเต็มรูปแบบพร้อมกดก๊อปวางได้เลย'
+        });
+      }
+
+      return choices.slice(0, 4);
+    }
+
     function renderFullOutputCard(title, rawText, options = {}) {
-      const { showCopy = true, showLine = false } = options;
+      const { showCopy = true, showLine = false, choices = [] } = options;
       const cleanBlock = extractCopyableBlock(rawText);
       const copyIdx = savedMessages.push(cleanBlock) - 1;
       const fullIdx = savedMessages.push(String(rawText || '').trim()) - 1;
@@ -506,18 +626,43 @@
       const safeBody = formatRichText(rawText);
       const safeCode = escapePlain(cleanBlock);
 
+      let actionsHtml = '';
       const btns = [];
+
       if (showCopy) {
-        btns.push(`<button type="button" class="btn btn-primary" onclick="copySavedText(${copyIdx}, this)">📋 คัดลอกโค้ด / Prompt</button>`);
-        btns.push(`<button type="button" class="btn" onclick="copySavedText(${fullIdx}, this)">📄 คัดลอกทั้งหมด</button>`);
-      }
-      if (showLine) {
-        btns.push(`<button type="button" class="btn btn-line" onclick="sendSavedMessageToLine(${fullIdx}, this)">📲 ส่งสรุปนี้เข้า LINE</button>`);
+        btns.push(`<button class="btn btn-primary" onclick="copySavedText(${copyIdx}, this)">📋 คัดลอกโค้ด / Prompt</button>`);
+        btns.push(`<button class="btn" onclick="copySavedText(${fullIdx}, this)">📄 คัดลอกทั้งหมด</button>`);
       }
 
-      const actionsHtml = btns.length > 0 ? `<div class="msg-actions">${btns.join('')}</div>` : '';
+      if (choices.length > 0) {
+        for (const ch of choices) {
+          const chIdx = savedMessages.push(ch.command) - 1;
+          btns.push(`<button class="btn-choice" onclick="selectChoiceButton(${chIdx}, this)">${escapePlain(ch.label)}</button>`);
+        }
+      }
+
+      if (showLine) {
+        btns.push(`<button class="btn btn-line" onclick="sendSavedMessageToLine(${fullIdx}, this)">📲 ส่งสรุปนี้เข้า LINE</button>`);
+      }
+
+      if (btns.length > 0) {
+        actionsHtml = `<div class="msg-actions">${btns.join('')}</div>`;
+      }
+
       const codeSection = showCopy ? `<div class="code-box">${safeCode}</div>` : '';
       return `<strong>${title}</strong><br>${safeBody}${codeSection}${actionsHtml}`;
+    }
+
+    async function selectChoiceButton(cmdIdx, btnEl) {
+      const cmdText = savedMessages[cmdIdx] || '';
+      if (!cmdText) return;
+      const parentBox = btnEl.closest('.msg-actions');
+      if (parentBox) {
+        parentBox.querySelectorAll('.btn-choice').forEach(b => { b.disabled = true; });
+      }
+      btnEl.textContent = `✔ เลือก: ${btnEl.textContent}`;
+      document.getElementById('promptInput').value = cmdText;
+      await sendCommand();
     }
 
     async function copySavedText(idx, btnEl) {
@@ -555,7 +700,9 @@
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (_) {}
-      window.location.reload();
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', Date.now().toString());
+      window.location.replace(url.toString());
     }
 
     function loadConfig() {
@@ -613,20 +760,12 @@
       }).join('\n\n');
     }
 
-    function extractImageUrlsFromText(text) {
-      const found = String(text || '').match(/https?:\/\/[^\s"'<>)]+\.(?:png|jpe?g|gif|webp)(?:\?[^\s"'<>)]*)?/gi) || [];
-      return Array.from(new Set(found));
-    }
-
-    function buildLineMessages(input, hostedUrls = []) {
+    function buildLineMessages(input) {
       const msgs = [];
       if (typeof input === 'string') {
         const cleanText = String(input || '').trim();
-        const imgUrls = extractImageUrlsFromText(cleanText);
-        for (const u of imgUrls.slice(0, 2)) {
-          msgs.push({ type: 'image', originalContentUrl: u.slice(0, 2000), previewImageUrl: u.slice(0, 2000) });
-        }
         if (cleanText) {
+          // Split long text/code into chunks <= 4800 chars so LINE never rejects long code/messages
           for (let i = 0; i < cleanText.length && msgs.length < 4; i += 4800) {
             msgs.push({ type: 'text', text: cleanText.slice(i, i + 4800) });
           }
@@ -640,11 +779,8 @@
       const code = String(payloadObj.code || '').trim();
       const urls = Array.isArray(payloadObj.urls) ? payloadObj.urls : [];
 
-      let hadUnhostedDataImage = false;
-      let hostedIdx = 0;
-
       for (const img of images) {
-        if (!img || msgs.length >= 4) continue;
+        if (!img) continue;
         if (typeof img === 'string' && /^https?:\/\//i.test(img)) {
           msgs.push({
             type: 'image',
@@ -652,24 +788,14 @@
             previewImageUrl: img.slice(0, 2000)
           });
         } else if (typeof img === 'string' && img.startsWith('data:image/')) {
-          const mappedUrl = hostedUrls[hostedIdx++];
-          if (mappedUrl && /^https?:\/\//i.test(mappedUrl)) {
-            msgs.push({
-              type: 'image',
-              originalContentUrl: mappedUrl.slice(0, 2000),
-              previewImageUrl: mappedUrl.slice(0, 2000)
-            });
-          } else {
-            // Do not dump raw Base64 text into LINE chat
-            hadUnhostedDataImage = true;
-          }
+          msgs.push({
+            type: 'text',
+            text: `🖼️ รูปภาพแนบจากระบบ (Data URL):\n${img.slice(0, 4500)}`
+          });
         }
       }
 
       const combinedParts = [];
-      if (hadUnhostedDataImage) {
-        combinedParts.push('🖼️ แนบรูปภาพจากเครื่องแล้ว (ยังไม่ได้แปลงเป็นลิงก์สาธารณะ https:// สำหรับ LINE Image)');
-      }
       if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`);
       if (text) combinedParts.push(text);
       if (code) combinedParts.push(`💻 โค้ด / ข้อมูล:\n${code}`);
@@ -693,42 +819,14 @@
         throw new Error('กรุณากรอก LINE Channel Access Token และ User ID ในหน้าตั้งค่าก่อนครับ');
       }
 
-      const explicitImages = (typeof input === 'object' && input !== null && Array.isArray(input.images))
-        ? input.images
-        : [];
-      const textDirectImgUrls = typeof input === 'string'
-        ? extractImageUrlsFromText(input)
-        : extractImageUrlsFromText(`${input?.text || ''}${(input?.urls || []).join(' ')}`);
-
-      const combinedImages = Array.from(new Set([...explicitImages, ...textDirectImgUrls])).slice(0, 3);
       const rawInput = (typeof input === 'object' && input !== null)
-        ? { ...input, images: combinedImages }
-        : { text: String(input || ''), images: combinedImages };
+        ? { ...input, images: [...(input.images || []), ...lastGeneratedImages.slice(-2)] }
+        : { text: String(input || ''), images: lastGeneratedImages.slice(-2) };
 
-      let hostedUrls = [];
-      const dataImages = combinedImages.filter(img => typeof img === 'string' && img.startsWith('data:image/'));
-
-      if (lineProxy && dataImages.length > 0) {
-        try {
-          const upRes = await callAppsScriptProxy({
-            action: 'upload_line_images',
-            lineToken,
-            to: lineTarget,
-            images: dataImages
-          });
-          if (upRes && Array.isArray(upRes.urls)) {
-            hostedUrls = upRes.urls.filter(u => typeof u === 'string' && /^https?:\/\//i.test(u));
-          } else if (upRes && typeof upRes.url === 'string' && /^https?:\/\//i.test(upRes.url)) {
-            hostedUrls = [upRes.url];
-          }
-        } catch (_) {}
-      }
-
-      const messages = buildLineMessages(rawInput, hostedUrls);
+      const messages = buildLineMessages(rawInput);
       const payload = {
         to: lineTarget,
         messages,
-        images: combinedImages,
         rawPayload: rawInput
       };
 
@@ -737,15 +835,13 @@
         if (!res || res.ok === false) {
           throw new Error(`LINE Proxy Error: ${(res && (res.body || res.error)) || 'ส่งไม่สำเร็จ'}`);
         }
-        return {
-          sentImages: messages.filter(m => m.type === 'image').length,
-          missingHostedImages: dataImages.length > hostedUrls.length
-        };
+        return true;
       }
 
+      // LINE Push API requires HTTPS URLs for image type; convert any non-https image entry to text note
       const apiMessages = messages.map(m => {
         if (m.type === 'image' && !/^https:\/\//i.test(m.originalContentUrl || '')) {
-          return { type: 'text', text: '🖼️ รูปภาพต้องเป็นลิงก์ https:// เพื่อให้ LINE ส่งเป็นภาพได้ครับ' };
+          return { type: 'text', text: '🖼️ รูปภาพถูกแนบในระบบ (ต้องใช้ลิงก์ https สำหรับ LINE Image Message)' };
         }
         return m;
       });
@@ -760,12 +856,9 @@
       });
       if (!res.ok) {
         const errBody = await res.text();
-        throw new Error(`LINE API Error (${res.status}):${errBody}`);
+        throw new Error(`LINE API Error (${res.status}): ${errBody}`);
       }
-      return {
-        sentImages: apiMessages.filter(m => m.type === 'image').length,
-        missingHostedImages: dataImages.length > hostedUrls.length
-      };
+      return true;
     }
 
     async function testLineConnection() {
@@ -785,8 +878,8 @@
       btnEl.textContent = '⏳ กำลังส่ง...';
       btnEl.disabled = true;
       try {
-        const res = await sendToLine({ text, images: lastGeneratedImages.slice(-2) });
-        btnEl.textContent = res.missingHostedImages ? '⚠️ ส่งข้อความแล้ว (รอโฮสต์รูป)' : '✅ ส่งเข้า LINE แล้ว';
+        await sendToLine(text);
+        btnEl.textContent = '✅ ส่งเข้า LINE แล้ว';
       } catch (err) {
         btnEl.textContent = oldLabel;
         btnEl.disabled = false;
@@ -887,7 +980,7 @@
     function tagAgent(tag) {
       const input = document.getElementById('promptInput');
       if (!input.value.includes(tag)) {
-        input.value = `${tag}${input.value}`.trimStart();
+        input.value = `${tag} ${input.value}`.trimStart();
       }
       input.focus();
       if (window.innerWidth <= 768) toggleSidebar();
@@ -948,7 +1041,7 @@
     function renderAttachments() {
       const box = document.getElementById('attachmentsPreview');
       box.innerHTML = attachments.map((a, idx) =>
-        `<span class="att-pill">${a.kind === 'image' ? '🖼️' : '📄'} ${escapePlain(a.name)} <button type="button" onclick="removeAttachment(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></span>`
+        `<span class="att-pill">${a.kind === 'image' ? '🖼️' : '📄'} ${a.name} <button onclick="removeAttachment(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></span>`
       ).join('');
     }
 
@@ -1032,10 +1125,11 @@
       const text = inputEl.value.trim();
       if (!text && attachments.length === 0) return;
 
-      const { apiKey, leadModel } = loadConfig();
+      const { apiKey, leadModel, mgrModel } = loadConfig();
       const currentAtts = [...attachments];
       const attNames = currentAtts.map(a => a.name).join(', ');
       const wantsLineSend = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ส่ง.*ไลน์|ส่ง.*line/i.test(text);
+      const autoPushLine = wantsLineSend;
       const urlMatches = text.match(/https?:\/\/[^\s]+/gi) || [];
       const imgAtts = currentAtts.filter(a => a.kind === 'image').map(a => a.dataUrl);
       const textAtts = currentAtts.filter(a => a.kind === 'text').map(a => a.text).join('\n\n');
@@ -1045,7 +1139,9 @@
 
       const hasExplicitPayload = urlMatches.length > 0 || imgAtts.length > 0 || textAtts.length > 0 || /```/.test(text);
       const isDirectLineDispatch = wantsLineSend && (hasExplicitPayload || Boolean(lastOutputPayload.text || lastOutputPayload.code || lastOutputPayload.urls.length || lastOutputPayload.images.length) || !apiKey);
-      const needGmail = !wantsLineSend && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io/i.test(text);
+
+      const isFollowupReply = Boolean(pendingTechFollowup) && !wantsLineSend && !/ดึงอีเมล|เช็กอีเมล|อ่านเมล|อีเมลล่าสุด|กล่องจดหมาย/i.test(text);
+      const needGmail = !isFollowupReply && !wantsLineSend && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io|twitter|ทวิตเตอร์|repost|โพสต์/i.test(text);
 
       appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
 
@@ -1054,21 +1150,24 @@
       renderAttachments();
 
       if (isDirectLineDispatch) {
-        const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลและรูปภาพเข้า LINE...`, 'log');
+        const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลเข้า LINE ทุกประเภทให้ท่านประธาน...`, 'log');
         const cleanedInstruction = text.replace(/ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ให้ฉันหน่อย|ให้หน่อย|หน่อย/gi, '').trim();
-        const imagesToSend = imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images || []);
         const dispatchPayload = {
-          text: cleanedInstruction || '',
-          code: textAtts || '',
-          urls: urlMatches,
-          images: imagesToSend
+          text: cleanedInstruction || lastOutputPayload.text || '',
+          code: textAtts || lastOutputPayload.code || '',
+          urls: urlMatches.length > 0 ? urlMatches : (lastOutputPayload.urls || []),
+          images: imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images || [])
         };
         try {
-          const result = await sendToLine(dispatchPayload);
-          const note = result.missingHostedImages ? ' (หมายเหตุ: รูปจากเครื่องยังไม่ได้แปลงเป็นลิงก์ https:// บน Apps Script จึงส่งเป็นข้อความแทน ไม่พ่น Base64)' : '';
-          logEl.innerHTML = `<strong>[LINE]</strong> ✅ ส่งเข้า LINE เรียบร้อยแล้ว (รูปภาพส่งออก ${result.sentImages} ภาพ)${escapeHtml(note)}`;
+          await sendToLine(dispatchPayload);
+          const summaryBits = [];
+          if (dispatchPayload.urls.length) summaryBits.push(`ลิงก์ (${dispatchPayload.urls.length})`);
+          if (dispatchPayload.images.length) summaryBits.push(`รูปภาพ (${dispatchPayload.images.length})`);
+          if (dispatchPayload.code) summaryBits.push('โค้ด/ไฟล์');
+          if (dispatchPayload.text) summaryBits.push('ข้อความ/ข้อมูล');
+          appendMessage(`<strong>Grok Secretary</strong><br>ส่งเข้า LINE เรียบร้อยแล้วครับ (${escapeHtml(summaryBits.join(', ') || 'ข้อมูล')})`);
         } catch (err) {
-          logEl.innerHTML = `<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
+          appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`, 'log');
         }
         return;
       }
@@ -1078,41 +1177,183 @@
         return;
       }
 
-      const logEl = appendMessage(`<strong>[Grok Secretary]</strong> กำลังประมวลผล...`, 'log');
+      const logEl = appendMessage(`<strong>[Grok Secretary]</strong> กำลังวิเคราะห์คำสั่ง...`, 'log');
+
       try {
         let externalContext = '';
+
         if (needGmail) {
-          const mailData = await fetchGmailContext(text);
-          externalContext = `\n\n=== อีเมลล่าสุด ===\n${mailData}`;
+          const mailLog = appendMessage(`<strong>[Gmail Connector]</strong> กำลังอ่านอีเมลจาก kuck15io@gmail.com...`, 'log');
+          try {
+            const mailData = await fetchGmailContext(text);
+            externalContext += `\n\n=== ข้อมูลอีเมลล่าสุดจาก kuck15io@gmail.com ===\n${mailData}`;
+            mailLog.innerHTML = `<strong>[Gmail Connector]</strong> ✅ ดึงข้อมูลอีเมลล่าสุดสำเร็จ`;
+          } catch (mailErr) {
+            mailLog.innerHTML = `<strong>[Gmail Connector แจ้งเตือน]</strong> ${escapeHtml(mailErr.message)}`;
+          }
         }
 
-        const reply = await callOpenRouter(apiKey, leadModel, [
-          { role: 'system', content: 'คุณคือ Grok Secretary ผู้ช่วยอัจฉริยะ ตอบชัดเจน ตรงประเด็น และเป็นประโยชน์' },
-          ...history.slice(-6),
-          { role: 'user', content: buildUserContent(`${text}${externalContext}`, currentAtts) }
+        if (isFollowupReply) {
+          const ctx = pendingTechFollowup;
+          const lowerReply = text.toLowerCase();
+          let pickedTrack = 'ชิ้นงานตามคำสั่ง';
+          if (/ea|mt5|mql5|อีเอ/i.test(lowerReply)) pickedTrack = 'EA MT5 (MQL5)';
+          else if (/bot|บอท/i.test(lowerReply)) pickedTrack = 'Bot';
+          else if (/prompt|พร้อมพท์/i.test(lowerReply)) pickedTrack = 'Prompt';
+
+          logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบเต็มพร้อมปุ่มตัวเลือกและปุ่มคัดลอก`;
+
+          const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" แบบเต็มรูปแบบ...`, 'log');
+          const isPromptTrack = /prompt|พร้อมพท์/i.test(pickedTrack);
+          const detectedAsset = detectAssetFromContext(`${ctx.sourceContext} ${text}`);
+          const followupPrompt = isPromptTrack
+            ? `ท่านประธานเลือก/ตอบว่า: "${text}"
+สินทรัพย์ที่ตรวจพบจากบริบท/อีเมล: "${detectedAsset}" (หากในบริบทมีชื่อหรือสัญลักษณ์สินทรัพย์อื่นที่เฉพาะเจาะจงกว่า ให้ใช้ชื่อ/สัญลักษณ์สินทรัพย์นั้นเป็นหลัก และออกแบบให้รองรับได้ทุกสินทรัพย์บน MT5)
+จงสร้าง "Prompt สำเร็จรูปสำหรับนำไปวางใน AI เพื่อสร้างโค้ด MQL5 EA สำหรับ MetaTrader 5 ได้ทันที" โดยอ้างอิงบริบทเดิม:
+${ctx.sourceContext}
+
+เงื่อนไขบังคับของ Prompt ที่สร้าง:
+- วางเฉพาะเนื้อหา Prompt ไว้ในบล็อก \`\`\`text พร้อมกดคัดลอกนำไปวางใน Claude หรือ AI เจ้าอื่นได้ทันที
+- ในตัว Prompt ต้องระบุสินทรัพย์ที่ตรวจพบจากอีเมล/บริบท (หรือรองรับทุกสินทรัพย์ที่เทรดบน MT5 ได้อัตโนมัติ โดยปรับค่าจุด/ทศนิยม/ระยะ Buffer ตาม _Point, _Digits, ATR และ Spread ของสินทรัพย์นั้นๆ) และสั่งให้ AI เขียนโค้ด MQL5 (.mq5) ฉบับเต็มพร้อมคอมไพล์ใช้งานได้จริงผ่าน MetaEditor (ใช้ #include <Trade\Trade.mqh> ให้ครบทุกฟังก์ชัน ห้ามใส่คอมเมนต์ละเว้นโค้ดอย่าง // ... rest of code ... และห้ามใส่คำว่า "ไม่ต้องเขียนโค้ดจริง" หรือติดขัดหากไม่มีข้อมูลโพสต์ภายนอก)
+- ในตัว Prompt ต้องระบุ Entry Logic (Premium/Discount, Liquidity Sweep, MSS/BOS, FVG/OB), SL/TP/Trailing, และ Risk Management (RiskPercent, MaxSpread, DailyMaxLoss, MaxTradePerDay, KillZone, MagicNumber)
+- ด้านนอกบล็อก Prompt ให้ถามสั้นๆ ว่าต้องการปรับแก้เงื่อนไขใน Prompt หรือให้สร้างโค้ด MQL5 EA สำหรับสินทรัพย์นี้ต่อเลยไหมครับ`
+            : `ท่านประธานเลือก/ตอบว่า: "${text}"
+จงสร้างชิ้นงาน "${pickedTrack}" แบบเต็มรูปแบบ (ห้ามย่อ) พร้อมใช้งาน/ตรวจสอบได้ทันที โดยอ้างอิงบริบทเดิม:
+${ctx.sourceContext}
+
+เงื่อนไข:
+- วางโค้ดหรือชิ้นงานหลักไว้ในบล็อก \`\`\` เพื่อให้พร้อมกดคัดลอกนำไปวางได้ทันที
+- ตอนท้ายให้ถามท่านประธานชัดเจนว่าต้องการทำตัวถัดไปหรือปรับแก้ส่วนไหนต่อครับ`;
+
+          const techReply = await callOpenRouter(apiKey, mgrModel, [
+            { role: 'system', content: 'คุณคือ @TechMgr ผู้เชี่ยวชาญสร้าง Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ ตอบเต็มรูปแบบ ครบถ้วน และพร้อมคัดลอกนำไปวางทันที' },
+            { role: 'user', content: buildUserContent(followupPrompt, currentAtts) }
+          ]);
+
+          const remainingAfter = ctx.remaining.filter(item => !pickedTrack.toLowerCase().includes(item.toLowerCase()));
+          const choices = buildQuestionChoices(techReply, remainingAfter);
+          stepEl.outerHTML = `<div class="msg">${renderFullOutputCard(`@TechMgr (${escapeHtml(pickedTrack)} — พร้อมใช้งานและเลือกทำต่อ)`, techReply, { showCopy: true, showLine: false, choices })}</div>`;
+
+          pendingTechFollowup = {
+            sourceContext: `${ctx.sourceContext}\n\n[ชิ้นงานที่สร้างแล้ว - ${pickedTrack}]:\n${techReply}`,
+            completed: [...ctx.completed, pickedTrack],
+            remaining: remainingAfter
+          };
+
+          history.push({ role: 'user', content: text });
+          history.push({ role: 'assistant', content: techReply });
+          return;
+        }
+
+        const recentHistory = history.slice(-6);
+        const routerPrompt = `คุณคือ Grok Secretary หัวหน้าเลขา AI ของท่านประธาน (Boss)
+จงเลือกผู้จัดการที่ต้องรับผิดชอบงานนี้จากรายการต่อไปนี้:
+- @TechMgr (เมื่อมีคำสั่งเกี่ยวกับ Prompt, EA MT5, Bot, โค้ด หรือแยกงานสร้าง Prompt/EA MT5/Bot จากอีเมล)
+- @OpsMgr (อ่านสรุปอีเมลทั่วไป สรุปงาน นัดหมาย และสร้าง Action Items)
+- @FinanceMgr (วิเคราะห์กลยุทธ์การเทรด XAUUSD/Forex/Crypto, Risk Management)
+- @CreativeMgr (สคริปต์ TikTok/YT, คอนเทนต์, Prompt ภาพ/วิดีโอ)
+
+ให้ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่นนำหน้าหรือต่อท้าย:
+{"delegates":["@TechMgr"],"brief":"สรุปงานย่อยสั้นๆ"}`;
+
+        const routeRaw = await callOpenRouter(apiKey, leadModel, [
+          { role: 'system', content: routerPrompt },
+          ...recentHistory,
+          { role: 'user', content: text || `วิเคราะห์ไฟล์: ${attNames}` }
         ]);
 
-        const urls = reply.match(/https?:\/\/[^\s]+/gi) || [];
-        lastOutputPayload = {
-          text: reply,
-          code: extractCopyableBlock(reply),
-          urls,
-          images: imgAtts.length ? imgAtts : lastGeneratedImages.slice(-2)
-        };
+        let plan = { delegates: ['@OpsMgr'], brief: text || `วิเคราะห์ไฟล์: ${attNames}` };
+        try {
+          const cleaned = String(routeRaw || '').replace(/```json|```/gi, '').trim();
+          const startIdx = cleaned.indexOf('{');
+          const endIdx = cleaned.lastIndexOf('}');
+          if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+            const parsed = JSON.parse(cleaned.slice(startIdx, endIdx + 1));
+            if (Array.isArray(parsed.delegates) && parsed.delegates.length > 0) plan.delegates = parsed.delegates;
+            if (parsed.brief) plan.brief = String(parsed.brief);
+          } else {
+            const lower = (text + ' ' + cleaned).toLowerCase();
+            const guessed = [];
+            if (/prompt|ea|mt5|bot|บอท|โค้ด|techmgr/.test(lower)) guessed.push('@TechMgr');
+            if (/เทรด|ทอง|xau|forex|btc|หุ้น|risk|การเงิน/.test(lower)) guessed.push('@FinanceMgr');
+            if (/tiktok|youtube|คอนเทนต์|สคริปต์/.test(lower)) guessed.push('@CreativeMgr');
+            if (/อีเมล|เมล|email|gmail|สรุปงาน/.test(lower) && guessed.length === 0) guessed.push('@OpsMgr');
+            if (guessed.length === 0) guessed.push('@OpsMgr');
+            plan.delegates = guessed;
+          }
+        } catch (_) {
+          plan = { delegates: ['@OpsMgr'], brief: text || `วิเคราะห์ไฟล์: ${attNames}` };
+        }
 
-        logEl.outerHTML = `<div class="msg">${renderFullOutputCard('Grok Secretary', reply, { showCopy: /```/.test(reply), showLine: true })}</div>`;
+        const targets = (plan.delegates || ['@OpsMgr']).filter(d => AGENTS[d]).slice(0, 3);
+        if (targets.length === 0) targets.push('@OpsMgr');
 
-        if (wantsLineSend) {
+        const isCodeMode = isPromptOrCodeTask(text, externalContext) || targets.includes('@TechMgr');
+        logEl.innerHTML = `<strong>[Grok Secretary -> ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
+
+        const subResults = [];
+        for (const agentTag of targets) {
+          const stepEl = appendMessage(`<strong>[${agentTag}]</strong> กำลังประมวลผลงาน...`, 'log');
+          const contentPayload = buildUserContent(`${plan.brief}\nคำสั่งต้นฉบับ: ${text}${externalContext}`, currentAtts);
+          const reply = await callOpenRouter(apiKey, mgrModel, [
+            { role: 'system', content: AGENTS[agentTag] },
+            { role: 'user', content: contentPayload }
+          ]);
+
+          if (agentTag === '@TechMgr' && isCodeMode) {
+            lastOutputPayload = {
+            text: reply,
+            code: extractCopyableBlock(reply),
+            urls: reply.match(/https?:\/\/[^\s]+/gi) || [],
+            images: imgAtts.length ? imgAtts : lastGeneratedImages.slice(-2)
+          };
+          const choices = buildQuestionChoices(reply, ['EA MT5 (MQL5)', 'Bot', 'ปรับแก้ Prompt']);
+            stepEl.outerHTML = `<div class="msg">${renderFullOutputCard(`${agentTag} (ข้อความเต็ม + โค้ดพร้อมก๊อปวาง + ปุ่มเลือกทำต่อ)`, reply, { showCopy: true, showLine: false, choices })}</div>`;
+          } else {
+            stepEl.innerHTML = `<strong>${agentTag}</strong><br>${formatRichText(reply)}`;
+          }
+          subResults.push({ agent: agentTag, output: reply });
+
+          if (agentTag === '@TechMgr' && /prompt|ea\s*mt5|bot/i.test(text + ' ' + externalContext)) {
+            pendingTechFollowup = {
+              sourceContext: `${plan.brief}\n${externalContext}\n\n[ผลงานรอบแรกจาก @TechMgr]:\n${reply}`,
+              completed: ['Prompt'],
+              remaining: ['EA MT5', 'Bot']
+            };
+          }
+        }
+
+        if (isCodeMode) {
+          history.push({ role: 'user', content: text || attNames });
+          history.push({ role: 'assistant', content: subResults.map(r => r.output).join('\n\n') });
+          return;
+        }
+
+        const fullSummary = await callOpenRouter(apiKey, leadModel, [
+          {
+            role: 'system',
+            content: 'สรุปผลลัพธ์แบบเต็มรูปแบบ ชัดเจน ครบถ้วนทุกประเด็นสำคัญ และหากมีคำถามให้เลือกทำต่อให้ระบุให้ชัดเจน'
+          },
+          {
+            role: 'user',
+            content: `คำสั่ง: ${text}\n\nข้อมูล:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}`
+          }
+        ]);
+
+        const choices = buildQuestionChoices(fullSummary, []);
+        appendMessage(renderFullOutputCard('Grok Secretary (รายงานเต็มรูปแบบ)', fullSummary, { showCopy: false, showLine: true, choices }));
+
+        if (autoPushLine) {
           try {
-            await sendToLine({ text: reply, urls, images: lastOutputPayload.images });
-            appendMessage(`<strong>[LINE]</strong> ✅ ส่งผลลัพธ์เข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
+            await sendToLine(fullSummary);
+            appendMessage(`<strong>[LINE]</strong> ✅ ส่งสรุปเข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
           } catch (lineErr) {
             appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(lineErr.message)}`, 'log');
           }
         }
 
         history.push({ role: 'user', content: text || attNames });
-        history.push({ role: 'assistant', content: reply });
+        history.push({ role: 'assistant', content: fullSummary });
       } catch (err) {
         logEl.innerHTML = `<strong>[ระบบแจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
       }
@@ -1131,6 +1372,12 @@
 
     function escapeHtml(str) {
       return formatRichText(str);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
+      });
     }
 
     loadConfig();
