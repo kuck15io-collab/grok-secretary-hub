@@ -328,7 +328,7 @@
         <div class="brand-title">Grok Secretary</div>
         <div class="brand-sub">AI Executive Assistant</div>
       </div>
-      <button class="btn" onclick="openSettings()">&#9881;&#65039;</button>
+      <button type="button" class="btn" onclick="openSettings()">&#9881;&#65039;</button>
     </div>
 
     <div class="boss-card">
@@ -366,16 +366,16 @@
   <div class="main">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <button class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
+        <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
           <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.1 Syntax Fix (All Buttons Working)</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="btn" id="forceUpdateBtn" onclick="forceAppUpdate()" title="ล้างแคชเก่าและโหลดเวอร์ชันล่าสุด">&#128260; อัปเดตแอป</button>
-        <button class="btn btn-line" onclick="testLineConnection()">&#128242; เทส LINE</button>
-        <button class="btn btn-primary" onclick="openSettings()">&#128273; ตั้งค่า API / LINE</button>
+        <button type="button" class="btn" id="forceUpdateBtn" onclick="forceAppUpdate()" title="ล้างแคชเก่าและโหลดเวอร์ชันล่าสุด">&#128260; อัปเดตแอป</button>
+        <button type="button" class="btn btn-line" onclick="testLineConnection()">&#128242; เทส LINE</button>
+        <button type="button" class="btn btn-primary" onclick="openSettings()">&#128273; ตั้งค่า API / LINE</button>
       </div>
     </header>
 
@@ -395,10 +395,10 @@
       <div class="attachments-preview" id="attachmentsPreview"></div>
       <div class="input-row">
         <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
-        <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">&#128206;</button>
+        <button type="button" class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">&#128206;</button>
         <textarea id="promptInput" rows="1" placeholder="สั่งงาน หรือกดปุ่มตัวเลือกคำถามจากเลขาได้เลย..." onkeydown="handleKeyDown(event)"></textarea>
-        <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">&#127908;</button>
-        <button class="btn btn-primary" onclick="sendCommand()">ส่ง &#10148;</button>
+        <button type="button" class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">&#127908;</button>
+        <button type="button" class="btn btn-primary" onclick="sendCommand()">ส่ง &#10148;</button>
       </div>
       <div class="footer-bar">
         <span id="statusText"><span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed</span>
@@ -412,7 +412,7 @@
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;">ตั้งค่า OpenRouter, Gmail &amp; LINE</h3>
-        <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">&#128260; อัปเดตโมเดลสด</button>
+        <button type="button" class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">&#128260; อัปเดตโมเดลสด</button>
       </div>
 
       <label style="font-size:12px;">OpenRouter API Key</label>
@@ -447,8 +447,8 @@
       <input type="text" id="lineTargetInput" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
 
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
-        <button class="btn" onclick="closeSettings()">ยกเลิก</button>
-        <button class="btn btn-primary" onclick="saveSettings()">บันทึกทั้งหมด</button>
+        <button type="button" class="btn" onclick="closeSettings()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" onclick="saveSettings()">บันทึกทั้งหมด</button>
       </div>
     </div>
   </div>
@@ -1075,7 +1075,7 @@
           else if (/bot|บอท/i.test(lowerReply)) pickedTrack = 'Bot';
           else if (/prompt|พร้อมพท์/i.test(lowerReply)) pickedTrack = 'Prompt';
 
-          logEl.innerHTML = `<strong>[Grok Secretary -&gt; @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบเต็มพร้อมปุ่มตัวเลือกและปุ่มคัดลอก`;
+          logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบเต็มพร้อมปุ่มตัวเลือกและปุ่มคัดลอก`;
 
           const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" แบบเต็มรูปแบบ...`, 'log');
           const isPromptTrack = /prompt|พร้อมพท์/i.test(pickedTrack);
@@ -1163,7 +1163,7 @@ ${ctx.sourceContext}
         if (targets.length === 0) targets.push('@OpsMgr');
 
         const isCodeMode = isPromptOrCodeTask(text, externalContext) || targets.includes('@TechMgr');
-        logEl.innerHTML = `<strong>[Grok Secretary -&gt; ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
+        logEl.innerHTML = `<strong>[Grok Secretary -> ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
 
         const subResults = [];
         for (const agentTag of targets) {
@@ -1252,5 +1252,3 @@ ${ctx.sourceContext}
   </script>
 </body>
 </html>
-ขั้นตอนการนำไปใช้งานบน GitHub Pages
-ดาวน์โหลดไฟล์ index_v3_7_1_syntax_fix.html แล้วเปลี่ยนชื่อเป็น index.html ก่อนอัปโ
