@@ -22,17 +22,21 @@
       --line: #06c755;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg-main);
       color: var(--text);
-      height: 100dvh;
       display: flex;
       overflow: hidden;
     }
     .sidebar {
-      width: 290px;
+      width: 280px;
+      min-width: 280px;
+      flex-shrink: 0;
       background: var(--bg-panel);
       border-right: 1px solid var(--border);
       display: flex;
@@ -62,6 +66,7 @@
       width: 8px; height: 8px;
       border-radius: 50%;
       margin-right: 6px;
+      flex-shrink: 0;
     }
     .agents-list {
       display: flex;
@@ -83,13 +88,17 @@
     .agent-desc { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
     .main {
-      flex: 1;
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      min-width: 0;
+      overflow: hidden;
     }
     .topbar {
       min-height: 58px;
+      flex-shrink: 0;
       border-bottom: 1px solid var(--border);
       background: var(--bg-panel);
       padding: 8px 16px;
@@ -142,25 +151,31 @@
       cursor: default;
     }
     .chat-area {
-      flex: 1;
+      flex: 1 1 auto;
+      width: 100%;
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
     .msg {
-      max-width: 860px;
+      width: 100%;
+      max-width: 920px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 14px;
       line-height: 1.55;
       white-space: pre-wrap;
+      word-break: break-word;
       font-size: 14px;
     }
     .msg.boss {
       align-self: flex-end;
+      width: auto;
+      max-width: 720px;
       background: #1e293b;
       border-color: #334155;
     }
@@ -202,6 +217,8 @@
       cursor: pointer;
     }
     .input-wrap {
+      flex-shrink: 0;
+      width: 100%;
       border-top: 1px solid var(--border);
       background: var(--bg-panel);
       padding: 10px 14px;
@@ -226,13 +243,16 @@
       display: flex;
       align-items: flex-end;
       gap: 8px;
+      width: 100%;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 8px;
     }
     textarea {
-      flex: 1;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
       background: transparent;
       border: none;
       color: var(--text);
@@ -244,6 +264,7 @@
       outline: none;
     }
     .icon-btn {
+      flex-shrink: 0;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       color: var(--text);
@@ -265,7 +286,7 @@
       color: var(--muted);
       margin-top: 6px;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
     .modal-backdrop {
       position: fixed;
@@ -368,7 +389,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.1 Syntax Fix (All Buttons Working)</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.2 Layout & Syntax Fix</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
