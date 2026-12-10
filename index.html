@@ -389,7 +389,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.4 Universal LINE Dispatch (Links, Images, Code, Any Format)</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.5 Clean LINE Image & Payload Dispatch</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -760,12 +760,11 @@
       }).join('\n\n');
     }
 
-    function buildLineMessages(input) {
+    function buildLineMessages(input, hostedUrls = []) {
       const msgs = [];
       if (typeof input === 'string') {
         const cleanText = String(input || '').trim();
         if (cleanText) {
-          // Split long text/code into chunks <= 4800 chars so LINE never rejects long code/messages
           for (let i = 0; i < cleanText.length && msgs.length < 4; i += 4800) {
             msgs.push({ type: 'text', text: cleanText.slice(i, i + 4800) });
           }
@@ -779,6 +778,9 @@
       const code = String(payloadObj.code || '').trim();
       const urls = Array.isArray(payloadObj.urls) ? payloadObj.urls : [];
 
+      let hadUnreachableDataImage = false;
+      let hostedIdx = 0;
+
       for (const img of images) {
         if (!img) continue;
         if (typeof img === 'string' && /^https?:\/\//i.test(img)) {
@@ -788,14 +790,23 @@
             previewImageUrl: img.slice(0, 2000)
           });
         } else if (typeof img === 'string' && img.startsWith('data:image/')) {
-          msgs.push({
-            type: 'text',
-            text: `🖼️ รูปภาพแนบจากระบบ (Data URL):\n${img.slice(0, 4500)}`
-          });
+          const mappedUrl = hostedUrls[hostedIdx++];
+          if (mappedUrl && /^https?:\/\//i.test(mappedUrl)) {
+            msgs.push({
+              type: 'image',
+              originalContentUrl: mappedUrl.slice(0, 2000),
+              previewImageUrl: mappedUrl.slice(0, 2000)
+            });
+          } else {
+            hadUnreachableDataImage = true;
+          }
         }
       }
 
       const combinedParts = [];
+      if (hadUnreachableDataImage) {
+        combinedParts.push('🖼️ พบรูปภาพแนบจากอุปกรณ์ แต่ยังไม่ได้รับลิงก์รูปภาพ HTTPS สาธารณะสำหรับส่งเป็นภาพใน LINE (กรุณาตั้งค่า Apps Script ให้คืนค่า imageUrl แบบ HTTPS หรือส่งลิงก์รูปภาพ)');
+      }
       if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`);
       if (text) combinedParts.push(text);
       if (code) combinedParts.push(`💻 โค้ด / ข้อมูล:\n${code}`);
@@ -819,14 +830,41 @@
         throw new Error('กรุณากรอก LINE Channel Access Token และ User ID ในหน้าตั้งค่าก่อนครับ');
       }
 
-      const rawInput = (typeof input === 'object' && input !== null)
-        ? { ...input, images: [...(input.images || []), ...lastGeneratedImages.slice(-2)] }
-        : { text: String(input || ''), images: lastGeneratedImages.slice(-2) };
+      const explicitImages = (typeof input === 'object' && input !== null && Array.isArray(input.images))
+        ? input.images
+        : [];
+      const combinedImages = explicitImages.length > 0
+        ? explicitImages
+        : (typeof input === 'object' && input !== null ? [] : []);
 
-      const messages = buildLineMessages(rawInput);
+      const rawInput = (typeof input === 'object' && input !== null)
+        ? { ...input, images: combinedImages }
+        : { text: String(input || ''), images: [] };
+
+      let hostedUrls = [];
+      const dataImages = combinedImages.filter(img => typeof img === 'string' && img.startsWith('data:image/'));
+
+      if (lineProxy && dataImages.length > 0) {
+        try {
+          const upRes = await callAppsScriptProxy({
+            action: 'upload_line_images',
+            lineToken,
+            to: lineTarget,
+            images: dataImages
+          });
+          if (upRes && Array.isArray(upRes.urls)) {
+            hostedUrls = upRes.urls.filter(u => typeof u === 'string' && /^https?:\/\//i.test(u));
+          } else if (upRes && typeof upRes.url === 'string' && /^https?:\/\//i.test(upRes.url)) {
+            hostedUrls = [upRes.url];
+          }
+        } catch (_) {}
+      }
+
+      const messages = buildLineMessages(rawInput, hostedUrls);
       const payload = {
         to: lineTarget,
         messages,
+        images: combinedImages,
         rawPayload: rawInput
       };
 
@@ -838,7 +876,6 @@
         return true;
       }
 
-      // LINE Push API requires HTTPS URLs for image type; convert any non-https image entry to text note
       const apiMessages = messages.map(m => {
         if (m.type === 'image' && !/^https:\/\//i.test(m.originalContentUrl || '')) {
           return { type: 'text', text: '🖼️ รูปภาพถูกแนบในระบบ (ต้องใช้ลิงก์ https สำหรับ LINE Image Message)' };
@@ -1153,10 +1190,10 @@
         const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลเข้า LINE ทุกประเภทให้ท่านประธาน...`, 'log');
         const cleanedInstruction = text.replace(/ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ให้ฉันหน่อย|ให้หน่อย|หน่อย/gi, '').trim();
         const dispatchPayload = {
-          text: cleanedInstruction || lastOutputPayload.text || '',
-          code: textAtts || lastOutputPayload.code || '',
-          urls: urlMatches.length > 0 ? urlMatches : (lastOutputPayload.urls || []),
-          images: imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images || [])
+          text: cleanedInstruction || '',
+          code: textAtts || '',
+          urls: urlMatches,
+          images: imgAtts
         };
         try {
           await sendToLine(dispatchPayload);
