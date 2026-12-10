@@ -333,7 +333,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.1 Gmail + LINE</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.2 Interactive Tech Flow</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -346,11 +346,11 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> • <em>อ่านอีเมล kuck15io@gmail.com + สรุปกระชับส่ง LINE</em>
-        <br><br>สวัสดีครับท่านประธาน ระบบพร้อมอ่านอีเมลจาก <code>kuck15io@gmail.com</code> (รวมข้อมูล/โพสต์จาก X ที่ส่งต่อเข้าอีเมล) เพื่อสรุปงาน สร้าง Prompt, Bot หรือ EA MT5 ได้ทันทีครับ
+        <strong>Grok Secretary</strong> • <em>อ่านอีเมล kuck15io@gmail.com + แยกงานทำทีละขั้นให้ตรวจ</em>
+        <br><br>สวัสดีครับท่านประธาน ระบบพร้อมอ่านอีเมล แยกงานเป็น <strong>Prompt, EA MT5, Bot</strong> ประเมินว่าอันไหนง่ายสุดทำก่อน แล้วถามท่านประธานเพื่อทำตัวถัดไปส่งให้ตรวจครับ
         <div class="chips">
-          <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">📧 เช็กอีเมล + สร้างงาน</span>
-          <span class="chip" onclick="runQuick('อ่านอีเมลล่าสุดที่ส่งมาจาก X แล้วให้ @TechMgr และ @FinanceMgr สร้าง Prompt, Bot หรือโค้ด EA MT5')">🤖 เมล X -> Prompt/Bot/EA</span>
+          <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">📧 อ่านเมล -> @TechMgr ทำตัวง่ายสุดก่อน</span>
+          <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">📋 เช็กอีเมล + สรุปงาน</span>
           <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">📈 วิเคราะห์ทอง + ส่งเข้าไลน์</span>
         </div>
       </div>
@@ -361,7 +361,7 @@
       <div class="input-row">
         <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
         <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">📎</button>
-        <textarea id="promptInput" rows="1" placeholder="สั่งงาน เช่น 'อ่านอีเมลล่าสุดแล้วสรุปงาน' หรือ 'เอาเมลจาก X ให้ @TechMgr สร้าง EA MT5'..." onkeydown="handleKeyDown(event)"></textarea>
+        <textarea id="promptInput" rows="1" placeholder="สั่งงาน หรือพิมพ์ตอบเลขา เช่น 'ทำ EA MT5 ต่อเลย คู่ XAUUSD M15' หรือ 'ทำ Bot ต่อ'..." onkeydown="handleKeyDown(event)"></textarea>
         <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">🎤</button>
         <button class="btn btn-primary" onclick="sendCommand()">ส่ง ➤</button>
       </div>
@@ -421,7 +421,13 @@
   <script>
     const AGENTS = {
       '@OpsMgr': 'คุณคือ @OpsMgr ผู้เชี่ยวชาญอ่านอีเมลจาก kuck15io@gmail.com สรุปประเด็นสำคัญ แยกงานที่ต้องทำ (Action Items) และลำดับความสำคัญให้ชัดเจน',
-      '@TechMgr': 'คุณคือ @TechMgr ผู้เชี่ยวชาญนำข้อมูลหรือโพสต์จากอีเมลมาต่อยอดเป็น Prompt, Bot และโค้ด MQL5 EA สำหรับ MetaTrader 5 ที่พร้อมนำไปทดสอบและใช้งานจริง โค้ดต้องกระชับ ชัดเจน และระบุสมมติฐาน/เงื่อนไขสำคัญ',
+      '@TechMgr': `คุณคือ @TechMgr ผู้เชี่ยวชาญด้าน Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ
+เมื่อได้รับข้อมูลจากอีเมลเพื่อสร้าง Prompt, EA MT5 และ Bot ให้ปฏิบัติดังนี้:
+1. แยกงานเป็น 3 ส่วน: Prompt / EA MT5 / Bot และเรียงระดับความง่าย-ยาก (ทำตัวที่ง่ายที่สุดก่อนเสมอ)
+2. สร้างชิ้นงานตัวที่ง่ายที่สุดให้เสร็จสมบูรณ์และพร้อมนำไปใช้งาน/ตรวจสอบในรอบนี้ทันที
+3. ลงท้ายด้วยคำถามถามท่านประธานอย่างชัดเจนว่า:
+- ให้ @TechMgr ลุยทำ EA MT5 (MQL5) ต่อเป็นตัวที่ 2 เลยไหมครับ (หากใช่ ระบุคู่เงิน/สินทรัพย์ เช่น XAUUSD และไทม์เฟรมที่ต้องการได้เลยครับ)
+- หรืออยากให้ทำ Bot ต่อ หรือปรับแก้ชิ้นงานที่เพิ่งสร้างก่อนครับ`,
       '@FinanceMgr': 'คุณคือ @FinanceMgr ผู้เชี่ยวชาญการเงินและการเทรด แปลงไอเดียหรือกลยุทธ์จากอีเมลให้เป็น Trading Logic, Entry/Exit/SL/TP และ Risk Management ที่ใช้งานได้จริง',
       '@CreativeMgr': 'คุณคือ @CreativeMgr ผู้เชี่ยวชาญแปลงข้อมูลจากอีเมลหรือโพสต์ X ให้เป็นสคริปต์ TikTok/YouTube, โพสต์คอนเทนต์ และ AI Prompt ที่กระชับน่าสนใจ'
     };
@@ -439,6 +445,7 @@
     let isRecording = false;
     let cachedModels = [...STARTER_FREE_MODELS];
     let savedMessages = [];
+    let pendingTechFollowup = null; // { sourceContext: string, completed: string[], remaining: string[] }
 
     async function forceAppUpdate() {
       const btn = document.getElementById('forceUpdateBtn');
@@ -815,7 +822,8 @@
       const currentAtts = [...attachments];
       const attNames = currentAtts.map(a => a.name).join(', ');
       const autoPushLine = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line/i.test(text);
-      const needGmail = /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io|twitter|ทวิตเตอร์|repost|โพสต์/i.test(text);
+      const isFollowupReply = Boolean(pendingTechFollowup) && !/ดึงอีเมล|เช็กอีเมล|อ่านเมล|อีเมลล่าสุด|กล่องจดหมาย/i.test(text);
+      const needGmail = !isFollowupReply && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io|twitter|ทวิตเตอร์|repost|โพสต์/i.test(text);
 
       appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
 
@@ -844,17 +852,80 @@
           }
         }
 
+        // กรณีท่านประธานตอบกลับคำถามของเลขาเพื่อทำชิ้นงานถัดไปให้ @TechMgr สร้างส่งมาให้ตรวจ
+        if (isFollowupReply) {
+          const ctx = pendingTechFollowup;
+          const lowerReply = text.toLowerCase();
+          let pickedTrack = 'ชิ้นงานตามคำสั่ง';
+          if (/ea|mt5|mql5|อีเอ/i.test(lowerReply)) pickedTrack = 'EA MT5 (MQL5)';
+          else if (/bot|บอท/i.test(lowerReply)) pickedTrack = 'Bot';
+          else if (/prompt|พร้อมพท์/i.test(lowerReply)) pickedTrack = 'Prompt';
+
+          logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> ส่งคำตอบของท่านประธานให้ @TechMgr สร้าง "${escapeHtml(pickedTrack)}" ส่งให้ตรวจ`;
+
+          const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" ตามคำสั่งของท่านประธานเพื่อให้ตรวจสอบ...`, 'log');
+          const followupPrompt = `ท่านประธานตอบกลับคำถามว่า: "${text}"
+จงสร้างชิ้นงาน "${pickedTrack}" ให้เสร็จสมบูรณ์และพร้อมนำไปตรวจสอบ/ทดสอบทันที โดยอ้างอิงจากบริบทเดิมด้านล่างนี้:
+${ctx.sourceContext}
+
+เงื่อนไขการตอบ:
+- หากเป็น EA MT5 (MQL5): ให้เขียนโค้ด MQL5 ที่เป็นระเบียบ มีพารามิเตอร์ปรับแต่งได้ (Lot, SL/TP, Timeframe/Symbol) และระบุข้อควรระวังก่อนนำไปรันจริง
+- หากเป็น Bot: ให้ออกแบบโครงสร้างและโค้ด/สคริปต์หลักที่ทำงานได้จริง พร้อมขั้นตอนตั้งค่า
+- หากเป็น Prompt: ให้เขียน Prompt ที่พร้อมนำไปใช้จริงแบบชัดเจน
+- ตอนท้ายให้ถามท่านประธานว่าต้องการให้ปรับแก้ชิ้นงานนี้ หรือจะให้ทำตัวที่เหลือต่อไหมครับ`;
+
+          const techReply = await callOpenRouter(apiKey, mgrModel, [
+            { role: 'system', content: 'คุณคือ @TechMgr ผู้เชี่ยวชาญสร้าง Prompt, MQL5 EA สำหรับ MetaTrader 5 และ Bot อัตโนมัติ ตอบละเอียด ใช้งานได้จริง และส่งให้ท่านประธานตรวจสอบก่อน' },
+            { role: 'user', content: buildUserContent(followupPrompt, currentAtts) }
+          ]);
+
+          stepEl.innerHTML = `<strong>@TechMgr (${escapeHtml(pickedTrack)} — รอท่านประธานตรวจ)</strong><br>${escapeHtml(techReply)}`;
+
+          const remainingAfter = ctx.remaining.filter(item => !pickedTrack.toLowerCase().includes(item.toLowerCase()));
+          pendingTechFollowup = {
+            sourceContext: `${ctx.sourceContext}\n\n[ชิ้นงานที่สร้างแล้ว - ${pickedTrack}]:\n${techReply}`,
+            completed: [...ctx.completed, pickedTrack],
+            remaining: remainingAfter
+          };
+
+          const summaryText = await callOpenRouter(apiKey, leadModel, [
+            {
+              role: 'system',
+              content: 'สรุปผลงานที่ @TechMgr สร้างเสร็จและสถานะการรอตรวจให้กระชับ ไม่เกิน 4-5 บรรทัด ห้ามมีคำเกริ่นหรือคำลงท้ายฟุ่มเฟือย'
+            },
+            {
+              role: 'user',
+              content: `คำตอบท่านประธาน: ${text}\nผลงานจาก @TechMgr:\n${techReply}`
+            }
+          ]);
+
+          const msgIndex = savedMessages.push(summaryText) - 1;
+          appendMessage(`<strong>Grok Secretary (สรุปส่งตรวจ)</strong><br>${escapeHtml(summaryText)}<div class="msg-actions"><button class="btn btn-line" onclick="sendSavedMessageToLine(${msgIndex}, this)">📲 ส่งสรุปนี้เข้า LINE</button></div>`);
+
+          if (autoPushLine) {
+            try {
+              await sendToLine(summaryText);
+              appendMessage(`<strong>[LINE]</strong> ✅ ส่งสรุปเข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
+            } catch (lineErr) {
+              appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(lineErr.message)}`, 'log');
+            }
+          }
+
+          history.push({ role: 'user', content: text });
+          history.push({ role: 'assistant', content: summaryText });
+          return;
+        }
+
         const recentHistory = history.slice(-6);
         const routerPrompt = `คุณคือ Grok Secretary หัวหน้าเลขา AI ของท่านประธาน (Boss)
-ข้อมูลต้นทางทั้งหมดมาจากอีเมล kuck15io@gmail.com (รวมถึงโพสต์/Repost จาก X/Twitter ที่ส่งต่อเข้าอีเมลด้วย)
 จงเลือกผู้จัดการที่ต้องรับผิดชอบงานนี้จากรายการต่อไปนี้:
+- @TechMgr (เมื่อมีคำสั่งเกี่ยวกับ Prompt, EA MT5, Bot, โค้ด หรือแยกงานสร้าง Prompt/EA MT5/Bot จากอีเมล)
 - @OpsMgr (อ่านสรุปอีเมลทั่วไป สรุปงาน นัดหมาย และสร้าง Action Items)
-- @TechMgr (นำข้อมูล/ไอเดียจากอีเมลหรือโพสต์ X มาสร้าง Prompt, บอท, โค้ด EA MT5 สำหรับ MetaTrader 5, สคริปต์ และระบบอัตโนมัติ)
-- @FinanceMgr (วิเคราะห์กลยุทธ์การเทรด XAUUSD/Forex/Crypto, เงื่อนไขเข้าออก, Risk Management และ Logic ของ EA/Indicator)
-- @CreativeMgr (แปลงเนื้อหา/โพสต์ในอีเมลเป็นสคริปต์ TikTok/YT, คอนเทนต์ หรือ Prompt สร้างภาพ/วิดีโอ)
+- @FinanceMgr (วิเคราะห์กลยุทธ์การเทรด XAUUSD/Forex/Crypto, Risk Management)
+- @CreativeMgr (สคริปต์ TikTok/YT, คอนเทนต์, Prompt ภาพ/วิดีโอ)
 
 ให้ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่นนำหน้าหรือต่อท้าย:
-{"delegates":["@OpsMgr"],"brief":"สรุปงานย่อยสั้นๆ"}`;
+{"delegates":["@TechMgr"],"brief":"สรุปงานย่อยสั้นๆ"}`;
 
         const routeRaw = await callOpenRouter(apiKey, leadModel, [
           { role: 'system', content: routerPrompt },
@@ -874,10 +945,10 @@
           } else {
             const lower = (text + ' ' + cleaned).toLowerCase();
             const guessed = [];
-            if (/เทรด|ทอง|xau|forex|btc|หุ้น|mql|pine|risk|การเงิน/.test(lower)) guessed.push('@FinanceMgr');
-            if (/โค้ด|api|บอท|bot|ea|mt5|prompt|vps|สคริปต์/.test(lower)) guessed.push('@TechMgr');
-            if (/tiktok|youtube|คอนเทนต์|โพสต์|แคปชั่น/.test(lower)) guessed.push('@CreativeMgr');
-            if (/อีเมล|เมล|email|gmail|สรุปงาน/.test(lower)) guessed.push('@OpsMgr');
+            if (/prompt|ea|mt5|bot|บอท|โค้ด|techmgr/.test(lower)) guessed.push('@TechMgr');
+            if (/เทรด|ทอง|xau|forex|btc|หุ้น|risk|การเงิน/.test(lower)) guessed.push('@FinanceMgr');
+            if (/tiktok|youtube|คอนเทนต์|สคริปต์/.test(lower)) guessed.push('@CreativeMgr');
+            if (/อีเมล|เมล|email|gmail|สรุปงาน/.test(lower) && guessed.length === 0) guessed.push('@OpsMgr');
             if (guessed.length === 0) guessed.push('@OpsMgr');
             plan.delegates = guessed;
           }
@@ -900,6 +971,14 @@
           ]);
           stepEl.innerHTML = `<strong>${agentTag}</strong><br>${escapeHtml(reply)}`;
           subResults.push({ agent: agentTag, output: reply });
+
+          if (agentTag === '@TechMgr' && /prompt|ea\s*mt5|bot/i.test(text + ' ' + externalContext)) {
+            pendingTechFollowup = {
+              sourceContext: `${plan.brief}\n${externalContext}\n\n[ผลงานรอบแรกจาก @TechMgr]:\n${reply}`,
+              completed: ['Prompt'],
+              remaining: ['EA MT5', 'Bot']
+            };
+          }
         }
 
         const finalSummary = await callOpenRouter(apiKey, leadModel, [
