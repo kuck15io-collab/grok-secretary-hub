@@ -389,7 +389,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.6 Clean Reload & LINE Image Dispatch</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.0 Stable PWA & Clean LINE Dispatch</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -692,6 +692,12 @@
       }
       try {
         if ('serviceWorker' in navigator) {
+          const regs = await navigator.getWorkerRegistrations ? await navigator.getWorkerRegistrations() : await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+      } catch (_) {}
+      try {
+        if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
           await Promise.all(regs.map(r => r.unregister()));
         }
@@ -700,8 +706,7 @@
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (_) {}
-      const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-      window.location.replace(cleanUrl);
+      window.location.reload();
     }
 
     function loadConfig() {
@@ -1410,9 +1415,32 @@ ${ctx.sourceContext}
       return formatRichText(str);
     }
 
+    try {
+      const manifestData = {
+        name: 'Grok Secretary Command Hub',
+        short_name: 'Grok Secretary',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0b0f19',
+        theme_color: '#0b0f19'
+      };
+      const mBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+      const mUrl = URL.createObjectURL(mBlob);
+      const linkEl = document.querySelector('link[rel="manifest"]');
+      if (linkEl) linkEl.setAttribute('href', mUrl);
+    } catch (_) {}
+
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
+      window.addEventListener('load', async () => {
+        try {
+          const swCode = `
+            self.addEventListener('install', (e) => { self.skipWaiting(); });
+            self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          await navigator.serviceWorker.register(swUrl);
+        } catch (_) {}
       });
     }
 
