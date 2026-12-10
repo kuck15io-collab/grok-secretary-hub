@@ -389,7 +389,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.2 Layout & Syntax Fix</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.4 Universal LINE Dispatch (Links, Images, Code, Any Format)</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -510,6 +510,8 @@
     let cachedModels = [...STARTER_FREE_MODELS];
     let savedMessages = [];
     let pendingTechFollowup = null;
+    let lastGeneratedImages = [];
+    let lastOutputPayload = { text: '', code: '', urls: [], images: [] };
 
     function detectAssetFromContext(text) {
       const s = String(text || '');
@@ -758,22 +760,91 @@
       }).join('\n\n');
     }
 
-    async function sendToLine(text) {
+    function buildLineMessages(input) {
+      const msgs = [];
+      if (typeof input === 'string') {
+        const cleanText = String(input || '').trim();
+        if (cleanText) {
+          // Split long text/code into chunks <= 4800 chars so LINE never rejects long code/messages
+          for (let i = 0; i < cleanText.length && msgs.length < 4; i += 4800) {
+            msgs.push({ type: 'text', text: cleanText.slice(i, i + 4800) });
+          }
+        }
+        return msgs.length ? msgs : [{ type: 'text', text: 'ส่งข้อมูลจาก Grok Secretary' }];
+      }
+
+      const payloadObj = input || {};
+      const images = Array.isArray(payloadObj.images) ? payloadObj.images : [];
+      const text = String(payloadObj.text || '').trim();
+      const code = String(payloadObj.code || '').trim();
+      const urls = Array.isArray(payloadObj.urls) ? payloadObj.urls : [];
+
+      for (const img of images) {
+        if (!img) continue;
+        if (typeof img === 'string' && /^https?:\/\//i.test(img)) {
+          msgs.push({
+            type: 'image',
+            originalContentUrl: img.slice(0, 2000),
+            previewImageUrl: img.slice(0, 2000)
+          });
+        } else if (typeof img === 'string' && img.startsWith('data:image/')) {
+          msgs.push({
+            type: 'text',
+            text: `🖼️ รูปภาพแนบจากระบบ (Data URL):\n${img.slice(0, 4500)}`
+          });
+        }
+      }
+
+      const combinedParts = [];
+      if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`);
+      if (text) combinedParts.push(text);
+      if (code) combinedParts.push(`💻 โค้ด / ข้อมูล:\n${code}`);
+
+      const fullStr = combinedParts.join('\n\n').trim();
+      if (fullStr) {
+        for (let i = 0; i < fullStr.length && msgs.length < 5; i += 4800) {
+          msgs.push({ type: 'text', text: fullStr.slice(i, i + 4800) });
+        }
+      }
+
+      if (msgs.length === 0) {
+        msgs.push({ type: 'text', text: 'ส่งข้อมูลจาก Grok Secretary' });
+      }
+      return msgs.slice(0, 5);
+    }
+
+    async function sendToLine(input) {
       const { lineToken, lineTarget, lineProxy } = loadConfig();
       if (!lineToken || !lineTarget) {
         throw new Error('กรุณากรอก LINE Channel Access Token และ User ID ในหน้าตั้งค่าก่อนครับ');
       }
-      const cleanText = String(text || '').trim().slice(0, 4900);
+
+      const rawInput = (typeof input === 'object' && input !== null)
+        ? { ...input, images: [...(input.images || []), ...lastGeneratedImages.slice(-2)] }
+        : { text: String(input || ''), images: lastGeneratedImages.slice(-2) };
+
+      const messages = buildLineMessages(rawInput);
       const payload = {
         to: lineTarget,
-        messages: [{ type: 'text', text: cleanText }]
+        messages,
+        rawPayload: rawInput
       };
 
       if (lineProxy) {
         const res = await callAppsScriptProxy({ action: 'push_line', lineToken, ...payload });
-        if (!res.ok) throw new Error(`LINE Proxy Error: ${res.body || res.error || ''}`);
+        if (!res || res.ok === false) {
+          throw new Error(`LINE Proxy Error: ${(res && (res.body || res.error)) || 'ส่งไม่สำเร็จ'}`);
+        }
         return true;
       }
+
+      // LINE Push API requires HTTPS URLs for image type; convert any non-https image entry to text note
+      const apiMessages = messages.map(m => {
+        if (m.type === 'image' && !/^https:\/\//i.test(m.originalContentUrl || '')) {
+          return { type: 'text', text: '🖼️ รูปภาพถูกแนบในระบบ (ต้องใช้ลิงก์ https สำหรับ LINE Image Message)' };
+        }
+        return m;
+      });
 
       const res = await fetch('https://api.line.me/v2/bot/message/push', {
         method: 'POST',
@@ -781,7 +852,7 @@
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${lineToken}`
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ to: lineTarget, messages: apiMessages })
       });
       if (!res.ok) {
         const errBody = await res.text();
@@ -1057,15 +1128,49 @@
       const { apiKey, leadModel, mgrModel } = loadConfig();
       const currentAtts = [...attachments];
       const attNames = currentAtts.map(a => a.name).join(', ');
-      const autoPushLine = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line/i.test(text);
-      const isFollowupReply = Boolean(pendingTechFollowup) && !/ดึงอีเมล|เช็กอีเมล|อ่านเมล|อีเมลล่าสุด|กล่องจดหมาย/i.test(text);
-      const needGmail = !isFollowupReply && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io|twitter|ทวิตเตอร์|repost|โพสต์/i.test(text);
+      const wantsLineSend = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ส่ง.*ไลน์|ส่ง.*line/i.test(text);
+      const autoPushLine = wantsLineSend;
+      const urlMatches = text.match(/https?:\/\/[^\s]+/gi) || [];
+      const imgAtts = currentAtts.filter(a => a.kind === 'image').map(a => a.dataUrl);
+      const textAtts = currentAtts.filter(a => a.kind === 'text').map(a => a.text).join('\n\n');
+      if (imgAtts.length > 0) {
+        lastGeneratedImages = [...lastGeneratedImages, ...imgAtts].slice(-5);
+      }
+
+      const hasExplicitPayload = urlMatches.length > 0 || imgAtts.length > 0 || textAtts.length > 0 || /```/.test(text);
+      const isDirectLineDispatch = wantsLineSend && (hasExplicitPayload || Boolean(lastOutputPayload.text || lastOutputPayload.code || lastOutputPayload.urls.length || lastOutputPayload.images.length) || !apiKey);
+
+      const isFollowupReply = Boolean(pendingTechFollowup) && !wantsLineSend && !/ดึงอีเมล|เช็กอีเมล|อ่านเมล|อีเมลล่าสุด|กล่องจดหมาย/i.test(text);
+      const needGmail = !isFollowupReply && !wantsLineSend && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io|twitter|ทวิตเตอร์|repost|โพสต์/i.test(text);
 
       appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
 
       inputEl.value = '';
       attachments = [];
       renderAttachments();
+
+      if (isDirectLineDispatch) {
+        const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลเข้า LINE ทุกประเภทให้ท่านประธาน...`, 'log');
+        const cleanedInstruction = text.replace(/ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ให้ฉันหน่อย|ให้หน่อย|หน่อย/gi, '').trim();
+        const dispatchPayload = {
+          text: cleanedInstruction || lastOutputPayload.text || '',
+          code: textAtts || lastOutputPayload.code || '',
+          urls: urlMatches.length > 0 ? urlMatches : (lastOutputPayload.urls || []),
+          images: imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images || [])
+        };
+        try {
+          await sendToLine(dispatchPayload);
+          const summaryBits = [];
+          if (dispatchPayload.urls.length) summaryBits.push(`ลิงก์ (${dispatchPayload.urls.length})`);
+          if (dispatchPayload.images.length) summaryBits.push(`รูปภาพ (${dispatchPayload.images.length})`);
+          if (dispatchPayload.code) summaryBits.push('โค้ด/ไฟล์');
+          if (dispatchPayload.text) summaryBits.push('ข้อความ/ข้อมูล');
+          appendMessage(`<strong>Grok Secretary</strong><br>ส่งเข้า LINE เรียบร้อยแล้วครับ (${escapeHtml(summaryBits.join(', ') || 'ข้อมูล')})`);
+        } catch (err) {
+          appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`, 'log');
+        }
+        return;
+      }
 
       if (!apiKey) {
         appendMessage(`<strong>Grok Secretary</strong><br>ยังไม่ได้กรอก <strong>OpenRouter Key</strong> ครับ กดปุ่ม <strong>🔑 ตั้งค่า API / LINE</strong> ด้านบนขวาเพื่อเชื่อมต่อโมเดลครับ`);
@@ -1196,7 +1301,13 @@ ${ctx.sourceContext}
           ]);
 
           if (agentTag === '@TechMgr' && isCodeMode) {
-            const choices = buildQuestionChoices(reply, ['EA MT5 (MQL5)', 'Bot', 'ปรับแก้ Prompt']);
+            lastOutputPayload = {
+            text: reply,
+            code: extractCopyableBlock(reply),
+            urls: reply.match(/https?:\/\/[^\s]+/gi) || [],
+            images: imgAtts.length ? imgAtts : lastGeneratedImages.slice(-2)
+          };
+          const choices = buildQuestionChoices(reply, ['EA MT5 (MQL5)', 'Bot', 'ปรับแก้ Prompt']);
             stepEl.outerHTML = `<div class="msg">${renderFullOutputCard(`${agentTag} (ข้อความเต็ม + โค้ดพร้อมก๊อปวาง + ปุ่มเลือกทำต่อ)`, reply, { showCopy: true, showLine: false, choices })}</div>`;
           } else {
             stepEl.innerHTML = `<strong>${agentTag}</strong><br>${formatRichText(reply)}`;
