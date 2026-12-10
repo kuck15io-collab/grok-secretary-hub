@@ -328,7 +328,7 @@
         <div class="brand-title">Grok Secretary</div>
         <div class="brand-sub">AI Executive Assistant</div>
       </div>
-      <button class="btn" onclick="openSettings()">⚙️</button>
+      <button class="btn" onclick="openSettings()">&#9881;&#65039;</button>
     </div>
 
     <div class="boss-card">
@@ -346,19 +346,19 @@
     <div class="agents-list">
       <div class="agent-card" onclick="tagAgent('@FinanceMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#22c55e;"></span>@FinanceMgr</div>
-        <div class="agent-desc">Finance &amp; Trading • MT5/MQL5, Pine Script, Risk Mgmt</div>
+        <div class="agent-desc">Finance &amp; Trading &bull; MT5/MQL5, Pine Script, Risk Mgmt</div>
       </div>
       <div class="agent-card" onclick="tagAgent('@TechMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#3b82f6;"></span>@TechMgr</div>
-        <div class="agent-desc">Tech &amp; Automation • Prompt, Bot, EA MT5, Coding, VPS</div>
+        <div class="agent-desc">Tech &amp; Automation &bull; Prompt, Bot, EA MT5, Coding, VPS</div>
       </div>
       <div class="agent-card" onclick="tagAgent('@CreativeMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#a855f7;"></span>@CreativeMgr</div>
-        <div class="agent-desc">Content &amp; Creative • TikTok/YT Scripts, Copywriting</div>
+        <div class="agent-desc">Content &amp; Creative &bull; TikTok/YT Scripts, Copywriting</div>
       </div>
       <div class="agent-card" onclick="tagAgent('@OpsMgr')">
         <div class="agent-name"><span class="status-dot" style="background:#eab308;"></span>@OpsMgr</div>
-        <div class="agent-desc">Operations &amp; Lifestyle • Gmail Tasks, Summaries, Travel</div>
+        <div class="agent-desc">Operations &amp; Lifestyle &bull; Gmail Tasks, Summaries, Travel</div>
       </div>
     </div>
   </aside>
@@ -366,27 +366,27 @@
   <div class="main">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <button class="btn mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <button class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7 Full-Body Gmail + Multi-Asset EA Prompt</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.7.1 Syntax Fix (All Buttons Working)</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="btn" id="forceUpdateBtn" onclick="forceAppUpdate()" title="ล้างแคชเก่าและโหลดเวอร์ชันล่าสุด">🔄 อัปเดตแอป</button>
-        <button class="btn btn-line" onclick="testLineConnection()">📲 เทส LINE</button>
-        <button class="btn btn-primary" onclick="openSettings()">🔑 ตั้งค่า API / LINE</button>
+        <button class="btn" id="forceUpdateBtn" onclick="forceAppUpdate()" title="ล้างแคชเก่าและโหลดเวอร์ชันล่าสุด">&#128260; อัปเดตแอป</button>
+        <button class="btn btn-line" onclick="testLineConnection()">&#128242; เทส LINE</button>
+        <button class="btn btn-primary" onclick="openSettings()">&#128273; ตั้งค่า API / LINE</button>
       </div>
     </header>
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> • <em>อ่านอีเมล kuck15io@gmail.com + แสดงปุ่มคำถามให้เลือก + โค้ด/ข้อความเต็มพร้อมก๊อปวาง</em>
+        <strong>Grok Secretary</strong> &bull; <em>อ่านอีเมล kuck15io@gmail.com + แสดงปุ่มคำถามให้เลือก + โค้ด/ข้อความเต็มพร้อมก๊อปวาง</em>
         <br><br>สวัสดีครับท่านประธาน เมื่อระบบทำงานเสร็จจะมีปุ่มตัวเลือกตามคำถามที่ถามกลับให้กดเลือกได้ทันที และแสดงผลเป็นข้อความเต็มรูปแบบหรือกล่องโค้ดพร้อมปุ่มคัดลอกครับ
         <div class="chips">
-          <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">📧 อ่านเมล -> @TechMgr ทำตัวง่ายสุดก่อน</span>
-          <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">📋 เช็กอีเมล + สรุปงาน</span>
-          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">📈 วิเคราะห์ทอง + ส่งเข้าไลน์</span>
+          <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">&#128231; อ่านเมล -&gt; @TechMgr ทำตัวง่ายสุดก่อน</span>
+          <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">&#128203; เช็กอีเมล + สรุปงาน</span>
+          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
         </div>
       </div>
     </div>
@@ -395,10 +395,10 @@
       <div class="attachments-preview" id="attachmentsPreview"></div>
       <div class="input-row">
         <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
-        <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">📎</button>
+        <button class="icon-btn" title="แนบไฟล์" onclick="document.getElementById('fileInput').click()">&#128206;</button>
         <textarea id="promptInput" rows="1" placeholder="สั่งงาน หรือกดปุ่มตัวเลือกคำถามจากเลขาได้เลย..." onkeydown="handleKeyDown(event)"></textarea>
-        <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">🎤</button>
-        <button class="btn btn-primary" onclick="sendCommand()">ส่ง ➤</button>
+        <button class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">&#127908;</button>
+        <button class="btn btn-primary" onclick="sendCommand()">ส่ง &#10148;</button>
       </div>
       <div class="footer-bar">
         <span id="statusText"><span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed</span>
@@ -412,7 +412,7 @@
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;">ตั้งค่า OpenRouter, Gmail &amp; LINE</h3>
-        <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">🔄 อัปเดตโมเดลสด</button>
+        <button class="btn" id="refreshModelsBtn" onclick="fetchOpenRouterModels(true)">&#128260; อัปเดตโมเดลสด</button>
       </div>
 
       <label style="font-size:12px;">OpenRouter API Key</label>
@@ -464,7 +464,7 @@
 
 ให้วาง Prompt สำเร็จรูปไว้ในบล็อก \`\`\`text ตามโครงสร้างนี้:
 - บทบาทผู้เชี่ยวชาญ MQL5 EA สำหรับ MetaTrader 5 และ ICT Concepts ที่เขียนโค้ด MQL5 (.mq5) ฉบับเต็มพร้อมคอมไพล์ใช้งานได้จริงทันที
-- ระบุสินทรัพย์ที่ตรวจพบจากอีเมล/คำสั่งอย่างชัดเจน (หรือรองรับทุกสินทรัพย์ที่เทรดบน MT5 ได้อัตโนมัติ โดยปรับค่าจุด/ทศนิยม/ระยะ Buffer ตาม `_Point`, `_Digits`, ATR และ Spread ของสินทรัพย์นั้นๆ) พร้อมไทม์เฟรม Bias (เช่น H1) และ Entry (เช่น M15)
+- ระบุสินทรัพย์ที่ตรวจพบจากอีเมล/คำสั่งอย่างชัดเจน (หรือรองรับทุกสินทรัพย์ที่เทรดบน MT5 ได้อัตโนมัติ โดยปรับค่าจุด/ทศนิยม/ระยะ Buffer ตาม \`_Point\`, \`_Digits\`, ATR และ Spread ของสินทรัพย์นั้นๆ) พร้อมไทม์เฟรม Bias (เช่น H1) และ Entry (เช่น M15)
 - กฎการเข้าเทรด (Buy / Sell Setup จาก Premium/Discount, Liquidity Sweep, MSS/BOS, FVG/OB)
 - จุด SL / TP / Trailing Stop ที่อ้างอิงโครงสร้างราคาของสินทรัพย์นั้นๆ และ Risk-to-Reward
 - ระบบป้องกันความเสี่ยงบังคับ: คำนวณ Lot ตาม RiskPercent, MaxSpread, DailyMaxLoss, MaxTradePerDay, KillZone, MagicNumber
@@ -554,8 +554,7 @@
 
     function extractCopyableBlock(rawText) {
       const str = String(rawText || '').trim();
-      const fenceMatch = str.match(/```(?:[a-zA-Z0-9_-]+)?
-([\s\S]*?)```/);
+      const fenceMatch = str.match(/```(?:[a-zA-Z0-9_-]+)?\r?\n([\s\S]*?)```/);
       if (fenceMatch && fenceMatch[1]) {
         return fenceMatch[1].trim();
       }
@@ -1017,10 +1016,7 @@
       let combinedText = text || 'ช่วยตรวจสอบไฟล์ที่แนบมา';
       for (const att of currentAttachments) {
         if (att.kind === 'text') {
-          combinedText += `
-
---- ไฟล์แนบ: ${att.name} ---
-${att.text}`;
+          combinedText += `\n\n--- ไฟล์แนบ: ${att.name} ---\n${att.text}`;
         }
       }
       parts.push({ type: 'text', text: combinedText });
@@ -1064,10 +1060,7 @@ ${att.text}`;
           const mailLog = appendMessage(`<strong>[Gmail Connector]</strong> กำลังอ่านอีเมลจาก kuck15io@gmail.com...`, 'log');
           try {
             const mailData = await fetchGmailContext(text);
-            externalContext += `
-
-=== ข้อมูลอีเมลล่าสุดจาก kuck15io@gmail.com ===
-${mailData}`;
+            externalContext += `\n\n=== ข้อมูลอีเมลล่าสุดจาก kuck15io@gmail.com ===\n${mailData}`;
             mailLog.innerHTML = `<strong>[Gmail Connector]</strong> ✅ ดึงข้อมูลอีเมลล่าสุดสำเร็จ`;
           } catch (mailErr) {
             mailLog.innerHTML = `<strong>[Gmail Connector แจ้งเตือน]</strong> ${escapeHtml(mailErr.message)}`;
@@ -1082,7 +1075,7 @@ ${mailData}`;
           else if (/bot|บอท/i.test(lowerReply)) pickedTrack = 'Bot';
           else if (/prompt|พร้อมพท์/i.test(lowerReply)) pickedTrack = 'Prompt';
 
-          logEl.innerHTML = `<strong>[Grok Secretary -> @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบเต็มพร้อมปุ่มตัวเลือกและปุ่มคัดลอก`;
+          logEl.innerHTML = `<strong>[Grok Secretary -&gt; @TechMgr]</strong> สร้าง "${escapeHtml(pickedTrack)}" รูปแบบเต็มพร้อมปุ่มตัวเลือกและปุ่มคัดลอก`;
 
           const stepEl = appendMessage(`<strong>[@TechMgr]</strong> กำลังสร้าง "${escapeHtml(pickedTrack)}" แบบเต็มรูปแบบ...`, 'log');
           const isPromptTrack = /prompt|พร้อมพท์/i.test(pickedTrack);
@@ -1116,10 +1109,7 @@ ${ctx.sourceContext}
           stepEl.outerHTML = `<div class="msg">${renderFullOutputCard(`@TechMgr (${escapeHtml(pickedTrack)} — พร้อมใช้งานและเลือกทำต่อ)`, techReply, { showCopy: true, showLine: false, choices })}</div>`;
 
           pendingTechFollowup = {
-            sourceContext: `${ctx.sourceContext}
-
-[ชิ้นงานที่สร้างแล้ว - ${pickedTrack}]:
-${techReply}`,
+            sourceContext: `${ctx.sourceContext}\n\n[ชิ้นงานที่สร้างแล้ว - ${pickedTrack}]:\n${techReply}`,
             completed: [...ctx.completed, pickedTrack],
             remaining: remainingAfter
           };
@@ -1173,13 +1163,12 @@ ${techReply}`,
         if (targets.length === 0) targets.push('@OpsMgr');
 
         const isCodeMode = isPromptOrCodeTask(text, externalContext) || targets.includes('@TechMgr');
-        logEl.innerHTML = `<strong>[Grok Secretary -> ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
+        logEl.innerHTML = `<strong>[Grok Secretary -&gt; ${targets.join(', ')}]</strong> ส่งต่องาน: ${escapeHtml(plan.brief)}`;
 
         const subResults = [];
         for (const agentTag of targets) {
           const stepEl = appendMessage(`<strong>[${agentTag}]</strong> กำลังประมวลผลงาน...`, 'log');
-          const contentPayload = buildUserContent(`${plan.brief}
-คำสั่งต้นฉบับ: ${text}${externalContext}`, currentAtts);
+          const contentPayload = buildUserContent(`${plan.brief}\nคำสั่งต้นฉบับ: ${text}${externalContext}`, currentAtts);
           const reply = await callOpenRouter(apiKey, mgrModel, [
             { role: 'system', content: AGENTS[agentTag] },
             { role: 'user', content: contentPayload }
@@ -1195,11 +1184,7 @@ ${techReply}`,
 
           if (agentTag === '@TechMgr' && /prompt|ea\s*mt5|bot/i.test(text + ' ' + externalContext)) {
             pendingTechFollowup = {
-              sourceContext: `${plan.brief}
-${externalContext}
-
-[ผลงานรอบแรกจาก @TechMgr]:
-${reply}`,
+              sourceContext: `${plan.brief}\n${externalContext}\n\n[ผลงานรอบแรกจาก @TechMgr]:\n${reply}`,
               completed: ['Prompt'],
               remaining: ['EA MT5', 'Bot']
             };
@@ -1208,9 +1193,7 @@ ${reply}`,
 
         if (isCodeMode) {
           history.push({ role: 'user', content: text || attNames });
-          history.push({ role: 'assistant', content: subResults.map(r => r.output).join('
-
-') });
+          history.push({ role: 'assistant', content: subResults.map(r => r.output).join('\n\n') });
           return;
         }
 
@@ -1221,12 +1204,7 @@ ${reply}`,
           },
           {
             role: 'user',
-            content: `คำสั่ง: ${text}
-
-ข้อมูล:
-${subResults.map(r => `[${r.agent}]: ${r.output}`).join('
-
-')}`
+            content: `คำสั่ง: ${text}\n\nข้อมูล:\n${subResults.map(r => `[${r.agent}]: ${r.output}`).join('\n\n')}`
           }
         ]);
 
@@ -1257,8 +1235,7 @@ ${subResults.map(r => `[${r.agent}]: ${r.output}`).join('
     }
 
     function formatRichText(str) {
-      return escapePlain(str).replace(/
-/g, '<br>');
+      return escapePlain(str).replace(/\r?\n/g, '<br>');
     }
 
     function escapeHtml(str) {
@@ -1275,3 +1252,5 @@ ${subResults.map(r => `[${r.agent}]: ${r.output}`).join('
   </script>
 </body>
 </html>
+ขั้นตอนการนำไปใช้งานบน GitHub Pages
+ดาวน์โหลดไฟล์ index_v3_7_1_syntax_fix.html แล้วเปลี่ยนชื่อเป็น index.html ก่อนอัปโ
