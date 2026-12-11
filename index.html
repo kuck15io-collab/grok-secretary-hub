@@ -95,6 +95,29 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      position: relative;
+    }
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(59, 130, 246, 0.18);
+      border: 3px dashed #60a5fa;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      pointer-events: none;
+      backdrop-filter: blur(2px);
+    }
+    .drop-overlay.active { display: flex; }
+    .drop-box {
+      background: #0f172a;
+      border: 1px solid #60a5fa;
+      color: #eff6ff;
+      padding: 18px 26px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
     }
     .topbar {
       min-height: 58px;
@@ -343,6 +366,10 @@
   </style>
 </head>
 <body>
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">📥 ปล่อยเพื่อวางไฟล์ / รูปภาพใดๆ ได้ทันที</div>
+  </div>
+
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div>
@@ -389,7 +416,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.3 Full Multi-Agent &amp; Clean LINE Dispatch</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.4 Paste Any File/Link/Image &amp; Voice</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -402,8 +429,8 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> &bull; <em>อ่านอีเมล kuck15io@gmail.com + แสดงปุ่มคำถามให้เลือก + ส่งรูปและโค้ดเข้า LINE สะอาด</em>
-        <br><br>สวัสดีครับท่านประธาน เมื่อระบบทำงานเสร็จจะมีปุ่มตัวเลือกตามคำถามที่ถามกลับให้กดเลือกได้ทันที และแสดงผลเป็นข้อความเต็มรูปแบบหรือกล่องโค้ดพร้อมปุ่มคัดลอกและปุ่มส่งเข้า LINE ครับ
+        <strong>Grok Secretary</strong> &bull; <em>วางรูปภาพ/ไฟล์ทุกนามสกุล/ลิงก์ได้ทันที (Ctrl+V หรือลากวาง) + ปุ่มกดพูด + ส่งเข้า LINE</em>
+        <br><br>สวัสดีครับท่านประธาน สามารถกด <strong>Ctrl+V</strong> เพื่อวางรูปภาพ วางไฟล์ หรือวางลิงก์ลงในช่องพิมพ์หรือพื้นที่แชตได้ทันที รวมถึงแนบไฟล์ได้ทุกนามสกุลและกดไมโครโฟนเพื่อสั่งงานด้วยเสียงครับ
         <div class="chips">
           <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">&#128231; อ่านเมล -&gt; @TechMgr ทำตัวง่ายสุดก่อน</span>
           <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">&#128203; เช็กอีเมล + สรุปงาน</span>
@@ -415,10 +442,10 @@
     <div class="input-wrap">
       <div class="attachments-preview" id="attachmentsPreview"></div>
       <div class="input-row">
-        <input type="file" id="fileInput" multiple accept="image/*,.txt,.csv,.json,.md,.mq5,.pine,.py,.js,.ts,.html" style="display:none;" onchange="handleFilesSelected(event)" />
-        <button type="button" class="icon-btn" title="แนบไฟล์หรือรูปภาพ" onclick="document.getElementById('fileInput').click()">&#128206;</button>
-        <textarea id="promptInput" rows="1" placeholder="สั่งงาน แนบรูป หรือกดปุ่มตัวเลือกคำถามจากเลขาได้เลย..." onkeydown="handleKeyDown(event)"></textarea>
-        <button type="button" class="icon-btn" id="micBtn" title="สั่งงานด้วยเสียง" onclick="toggleVoice()">&#127908;</button>
+        <input type="file" id="fileInput" multiple style="display:none;" onchange="handleFilesSelected(event)" />
+        <button type="button" class="icon-btn" title="แนบไฟล์หรือรูปภาพทุกประเภท" onclick="document.getElementById('fileInput').click()">&#128206;</button>
+        <textarea id="promptInput" rows="1" placeholder="พิมพ์ วางรูป/ไฟล์/ลิงก์ (Ctrl+V) หรือกดพูดได้เลย..." onkeydown="handleKeyDown(event)" oninput="autoResizeTextarea(this)"></textarea>
+        <button type="button" class="icon-btn" id="micBtn" title="กดพูดสั่งงานด้วยเสียง" onclick="toggleVoice()">&#127908;</button>
         <button type="button" class="btn btn-primary" onclick="sendCommand()">ส่ง &#10148;</button>
       </div>
       <div class="footer-bar">
@@ -512,6 +539,11 @@
     let pendingTechFollowup = null;
     let lastGeneratedImages = [];
     let lastOutputPayload = { text: '', code: '', urls: [], images: [] };
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+    }
 
     function detectAssetFromContext(text) {
       const s = String(text || '');
@@ -655,6 +687,7 @@
       }
       btnEl.textContent = `✔ เลือก: ${btnEl.textContent}`;
       document.getElementById('promptInput').value = cmdText;
+      autoResizeTextarea(document.getElementById('promptInput'));
       await sendCommand();
     }
 
@@ -756,6 +789,11 @@
       return Array.from(new Set(found));
     }
 
+    function extractAllUrlsFromText(text) {
+      const found = String(text || '').match(/https?:\/\/[^\s"'<>)]+/gi) || [];
+      return Array.from(new Set(found));
+    }
+
     function buildLineMessages(input, hostedUrls = []) {
       const msgs = [];
       if (typeof input === 'string') {
@@ -809,7 +847,7 @@
       }
       if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`);
       if (text) combinedParts.push(text);
-      if (code) combinedParts.push(`💻 โค้ด / ข้อมูล:\n${code}`);
+      if (code) combinedParts.push(`💻 โค้ด / ไฟล์แนบ:\n${code}`);
 
       const fullStr = combinedParts.join('\n\n').trim();
       if (fullStr) {
@@ -1026,12 +1064,15 @@
       if (!input.value.includes(tag)) {
         input.value = `${tag} ${input.value}`.trimStart();
       }
+      autoResizeTextarea(input);
       input.focus();
       if (window.innerWidth <= 768) toggleSidebar();
     }
 
     function runQuick(text) {
-      document.getElementById('promptInput').value = text;
+      const input = document.getElementById('promptInput');
+      input.value = text;
+      autoResizeTextarea(input);
       sendCommand();
     }
 
@@ -1042,25 +1083,66 @@
       }
     }
 
-    async function handleFilesSelected(e) {
-      const files = Array.from(e.target.files || []);
-      for (const file of files) {
-        if (file.type.startsWith('image/')) {
-          const compressed = await compressImage(file);
-          attachments.push({ name: file.name, kind: 'image', dataUrl: compressed });
+    async function ingestFiles(files) {
+      const fileList = Array.from(files || []);
+      for (const file of fileList) {
+        const mime = String(file.type || '');
+        const nameLower = String(file.name || '').toLowerCase();
+        const isImg = mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(nameLower);
+        if (isImg) {
+          try {
+            const compressed = await compressImage(file);
+            attachments.push({ name: file.name || 'pasted-image.jpg', kind: 'image', dataUrl: compressed });
+          } catch (_) {
+            const rawData = await readFileAsDataUrl(file);
+            attachments.push({ name: file.name || 'pasted-image.png', kind: 'image', dataUrl: rawData });
+          }
         } else {
-          const text = await file.text();
-          attachments.push({ name: file.name, kind: 'text', text: text.slice(0, 12000) });
+          const text = await readFileSafely(file);
+          attachments.push({
+            name: file.name || 'attached-file',
+            kind: 'file',
+            size: file.size || 0,
+            mime: mime || 'unknown',
+            text
+          });
         }
       }
       renderAttachments();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function readFileSafely(file) {
+      const textMimeOrExt = /^(text\/|application\/(json|xml|javascript|x-sh|sql|yaml|toml))|\.(txt|csv|json|md|mq5|mq4|pine|py|js|ts|tsx|jsx|html|css|xml|yaml|yml|log|ini|cfg|bat|ps1|sh|sql|rtf)$/i;
+      const name = String(file.name || '');
+      const mime = String(file.type || '');
+      if (textMimeOrExt.test(mime) || textMimeOrExt.test(name)) {
+        const raw = await file.text();
+        return raw.slice(0, 15000);
+      }
+      const kb = ((file.size || 0) / 1024).toFixed(1);
+      return `[ไฟล์แนบ: ${name || 'file'} | ชนิด: ${mime || 'binary'} | ขนาด: ${kb} KB]`;
+    }
+
+    async function handleFilesSelected(e) {
+      await ingestFiles(e.target.files);
       e.target.value = '';
     }
 
     function compressImage(file) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
           const maxSide = 1024;
           let { width, height } = img;
           if (width > maxSide || height > maxSide) {
@@ -1075,18 +1157,24 @@
           const canvas = document.createElement('canvas');
           canvas.width = width;
           canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
         };
-        img.src = URL.createObjectURL(file);
+        img.onerror = (err) => {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        };
+        img.src = objectUrl;
       });
     }
 
     function renderAttachments() {
       const box = document.getElementById('attachmentsPreview');
-      box.innerHTML = attachments.map((a, idx) =>
-        `<span class="att-pill">${a.kind === 'image' ? '🖼️' : '📄'} ${escapePlain(a.name)} <button type="button" onclick="removeAttachment(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></span>`
-      ).join('');
+      box.innerHTML = attachments.map((a, idx) => {
+        const icon = a.kind === 'image' ? '🖼️' : '📎';
+        return `<span class="att-pill">${icon} ${escapePlain(a.name)} <button type="button" onclick="removeAttachment(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></span>`;
+      }).join('');
     }
 
     function removeAttachment(idx) {
@@ -1094,28 +1182,123 @@
       renderAttachments();
     }
 
+    async function handlePasteEvent(e) {
+      const cd = e.clipboardData || window.clipboardData;
+      if (!cd) return;
+
+      const pastedFiles = [];
+      if (cd.items && cd.items.length > 0) {
+        for (const item of cd.items) {
+          if (item.kind === 'file') {
+            const f = item.getAsFile();
+            if (f) pastedFiles.push(f);
+          }
+        }
+      }
+      if (pastedFiles.length === 0 && cd.files && cd.files.length > 0) {
+        pastedFiles.push(...Array.from(cd.files));
+      }
+
+      const pastedText = cd.getData ? cd.getData('text/plain') : '';
+      const detectedUrls = extractAllUrlsFromText(pastedText);
+
+      if (pastedFiles.length > 0) {
+        e.preventDefault();
+        await ingestFiles(pastedFiles);
+        if (pastedText && !/^https?:\/\/\S+$/i.test(pastedText.trim())) {
+          const inputEl = document.getElementById('promptInput');
+          const start = inputEl.selectionStart ?? inputEl.value.length;
+          const end = inputEl.selectionEnd ?? inputEl.value.length;
+          inputEl.value = inputEl.value.slice(0, start) + pastedText + inputEl.value.slice(end);
+          autoResizeTextarea(inputEl);
+        }
+        return;
+      }
+
+      if (detectedUrls.length > 0) {
+        const inputEl = document.getElementById('promptInput');
+        setTimeout(() => {
+          autoResizeTextarea(inputEl);
+        }, 0);
+      }
+    }
+
+    function setupDragAndDrop() {
+      const overlay = document.getElementById('dropOverlay');
+      let dragDepth = 0;
+
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          dragDepth += 1;
+          overlay.classList.add('active');
+        }
+      });
+
+      window.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+          overlay.classList.add('active');
+        }
+      });
+
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) overlay.classList.remove('active');
+      });
+
+      window.addEventListener('drop', async (e) => {
+        dragDepth = 0;
+        overlay.classList.remove('active');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          e.preventDefault();
+          await ingestFiles(e.dataTransfer.files);
+          document.getElementById('promptInput').focus();
+        }
+      });
+    }
+
     function toggleVoice() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const micBtn = document.getElementById('micBtn');
       if (!SpeechRec) {
-        alert('เบราว์เซอร์นี้ไม่รองรับ Web Speech API โดยตรง สามารถกดปุ่มไมโครโฟนบนแป้นพิมพ์มือถือเพื่อพิมพ์ด้วยเสียงแทนได้ครับ');
+        appendMessage(`<strong>[เสียง / ไมโครโฟน]</strong> เบราว์เซอร์นี้ไม่รองรับ Web Speech API โดยตรง ท่านประธานสามารถกดปุ่มไมโครโฟนบนแป้นพิมพ์ของเครื่องหรือมือถือเพื่อพิมพ์ด้วยเสียงแทนได้เลยครับ`, 'log');
         return;
       }
       if (isRecording && recognition) {
         recognition.stop();
         return;
       }
-      recognition = new SpeechRec();
-      recognition.lang = 'th-TH';
-      recognition.interimResults = true;
-      recognition.onstart = () => { isRecording = true; micBtn.classList.add('recording'); };
-      recognition.onresult = (event) => {
-        const transcript = Array.from(event.results).map(r => r[0].transcript).join('');
-        document.getElementById('promptInput').value = transcript;
-      };
-      recognition.onend = () => { isRecording = false; micBtn.classList.remove('recording'); };
-      recognition.onerror = () => { isRecording = false; micBtn.classList.remove('recording'); };
-      recognition.start();
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = 'th-TH';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.onstart = () => {
+          isRecording = true;
+          micBtn.classList.add('recording');
+        };
+        recognition.onresult = (event) => {
+          const transcript = Array.from(event.results).map(r => r[0].transcript).join('');
+          const inputEl = document.getElementById('promptInput');
+          inputEl.value = transcript;
+          autoResizeTextarea(inputEl);
+        };
+        recognition.onend = () => {
+          isRecording = false;
+          micBtn.classList.remove('recording');
+        };
+        recognition.onerror = (ev) => {
+          isRecording = false;
+          micBtn.classList.remove('recording');
+          const reason = ev && ev.error ? ev.error : 'ไม่ได้รับสิทธิ์ไมโครโฟนหรือเปิดผ่าน file://';
+          appendMessage(`<strong>[ไมโครโฟนแจ้งเตือน]</strong> ไม่สามารถเปิดไมค์อัตโนมัติได้ (${escapePlain(reason)}) หากเปิดผ่านไฟล์โดยตรงให้ใช้ปุ่มไมโครโฟนบนแป้นพิมพ์แทนได้เลยครับ`, 'log');
+        };
+        recognition.start();
+      } catch (err) {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+        appendMessage(`<strong>[ไมโครโฟนแจ้งเตือน]</strong> ${escapePlain(err.message)}`, 'log');
+      }
     }
 
     function appendMessage(html, cls = '') {
@@ -1149,9 +1332,9 @@
 
     function buildUserContent(text, currentAttachments) {
       const parts = [];
-      let combinedText = text || 'ช่วยตรวจสอบไฟล์ที่แนบมา';
+      let combinedText = text || 'ช่วยตรวจสอบไฟล์/รูปภาพ/ลิงก์ที่แนบมา';
       for (const att of currentAttachments) {
-        if (att.kind === 'text') {
+        if (att.kind !== 'image') {
           combinedText += `\n\n--- ไฟล์แนบ: ${att.name} ---\n${att.text}`;
         }
       }
@@ -1173,117 +1356,30 @@
       const currentAtts = [...attachments];
       const attNames = currentAtts.map(a => a.name).join(', ');
       const wantsLineSend = /ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ส่ง.*ไลน์|ส่ง.*line/i.test(text);
-      const urlMatches = text.match(/https?:\/\/[^\s]+/gi) || [];
+      const urlMatches = extractAllUrlsFromText(text);
       const imgAtts = currentAtts.filter(a => a.kind === 'image').map(a => a.dataUrl);
-      const textAtts = currentAtts.filter(a => a.kind === 'text').map(a => a.text).join('\n\n');
+      const fileAtts = currentAtts.filter(a => a.kind !== 'image').map(a => `--- ${a.name} ---\n${a.text}`).join('\n\n');
       if (imgAtts.length > 0) {
         lastGeneratedImages = [...lastGeneratedImages, ...imgAtts].slice(-5);
       }
 
-      const hasExplicitPayload = urlMatches.length > 0 || imgAtts.length > 0 || textAtts.length > 0 || /```/.test(text);
+      const hasExplicitPayload = urlMatches.length > 0 || imgAtts.length > 0 || fileAtts.length > 0 || /```/.test(text);
       const isDirectLineDispatch = wantsLineSend && (hasExplicitPayload || Boolean(lastOutputPayload.text || lastOutputPayload.code || lastOutputPayload.urls.length || lastOutputPayload.images.length) || !apiKey);
       const needGmail = !wantsLineSend && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io/i.test(text);
 
-      appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบไฟล์: ${escapeHtml(attNames)}</small>` : ''}`, 'boss');
+      const urlBadges = urlMatches.length > 0 ? `<br><small style="color:#60a5fa;">🔗 ลิงก์: ${urlMatches.map(u => escapePlain(u)).join(', ')}</small>` : '';
+      appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบ/วางไฟล์: ${escapeHtml(attNames)}</small>` : ''}${urlBadges}`, 'boss');
 
       inputEl.value = '';
+      autoResizeTextarea(inputEl);
       attachments = [];
       renderAttachments();
 
       if (isDirectLineDispatch) {
-        const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูลและรูปภาพเข้า LINE...`, 'log');
+        const logEl = appendMessage(`<strong>[Grok Secretary -> LINE]</strong> กำลังส่งข้อมูล รูปภาพ ไฟล์ และลิงก์เข้า LINE...`, 'log');
         const cleanedInstruction = text.replace(/ส่งเข้าไลน์|ส่งไลน์|แจ้งเตือนไลน์|push line|เข้าไลน์|เข้า line|ให้ฉันหน่อย|ให้หน่อย|หน่อย/gi, '').trim();
         const imagesToSend = imgAtts.length > 0 ? imgAtts : (lastOutputPayload.images || []);
         const dispatchPayload = {
           text: cleanedInstruction || '',
-          code: textAtts || '',
-          urls: urlMatches,
-          images: imagesToSend
-        };
-        try {
-          const result = await sendToLine(dispatchPayload);
-          const note = result.missingHostedImages ? ' (หมายเหตุ: รูปจากเครื่องยังไม่ได้แปลงเป็นลิงก์ https:// บน Apps Script จึงส่งเป็นข้อความแทน ไม่พ่น Base64)' : '';
-          logEl.innerHTML = `<strong>[LINE]</strong> ✅ ส่งเข้า LINE เรียบร้อยแล้ว (รูปภาพส่งออก ${result.sentImages} ภาพ)${escapeHtml(note)}`;
-        } catch (err) {
-          logEl.innerHTML = `<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
-        }
-        return;
-      }
-
-      if (!apiKey) {
-        appendMessage(`<strong>Grok Secretary</strong><br>ยังไม่ได้กรอก <strong>OpenRouter Key</strong> ครับ กดปุ่ม <strong>🔑 ตั้งค่า API / LINE</strong> ด้านบนขวาเพื่อเชื่อมต่อโมเดลครับ`);
-        return;
-      }
-
-      const logEl = appendMessage(`<strong>[Grok Secretary]</strong> กำลังประมวลผล...`, 'log');
-      try {
-        let externalContext = '';
-        if (needGmail) {
-          const mailData = await fetchGmailContext(text);
-          externalContext = `\n\n=== อีเมลล่าสุด ===\n${mailData}`;
-        }
-
-        const matchedAgent = Object.keys(AGENTS).find(tag => text.includes(tag));
-        const sysPrompt = matchedAgent
-          ? AGENTS[matchedAgent]
-          : 'คุณคือ Grok Secretary ผู้ช่วยอัจฉริยะ ตอบชัดเจน ตรงประเด็น และเป็นประโยชน์ หากมีคำถามให้เลือกทำต่อ ให้ระบุตัวเลือกให้ชัดเจน';
-        const activeModel = matchedAgent ? mgrModel : leadModel;
-
-        const combinedPrompt = `${text}${pendingTechFollowup ? `\n\nบริบทงานก่อนหน้า: ${pendingTechFollowup}` : ''}${externalContext}`;
-        const reply = await callOpenRouter(apiKey, activeModel, [
-          { role: 'system', content: sysPrompt },
-          ...history.slice(-6),
-          { role: 'user', content: buildUserContent(combinedPrompt, currentAtts) }
-        ]);
-
-        if (matchedAgent === '@TechMgr' || isPromptOrCodeTask(text, reply)) {
-          pendingTechFollowup = `สินทรัพย์: ${detectAssetFromContext(combinedPrompt)} | คำสั่งล่าสุด: ${text}`;
-        }
-
-        const urls = reply.match(/https?:\/\/[^\s]+/gi) || [];
-        lastOutputPayload = {
-          text: reply,
-          code: extractCopyableBlock(reply),
-          urls,
-          images: imgAtts.length ? imgAtts : lastGeneratedImages.slice(-2)
-        };
-
-        const choices = buildQuestionChoices(reply);
-        const showCopy = /```/.test(reply) || isPromptOrCodeTask(text, reply);
-        logEl.outerHTML = `<div class="msg">${renderFullOutputCard(matchedAgent || 'Grok Secretary', reply, { showCopy, showLine: true, choices })}</div>`;
-
-        if (wantsLineSend) {
-          try {
-            await sendToLine({ text: reply, urls, images: lastOutputPayload.images });
-            appendMessage(`<strong>[LINE]</strong> ✅ ส่งผลลัพธ์เข้า LINE อัตโนมัติเรียบร้อยแล้วครับ`, 'log');
-          } catch (lineErr) {
-            appendMessage(`<strong>[LINE แจ้งเตือน]</strong> ${escapeHtml(lineErr.message)}`, 'log');
-          }
-        }
-
-        history.push({ role: 'user', content: text || attNames });
-        history.push({ role: 'assistant', content: reply });
-      } catch (err) {
-        logEl.innerHTML = `<strong>[ระบบแจ้งเตือน]</strong> ${escapeHtml(err.message)}`;
-      }
-    }
-
-    function escapePlain(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    function formatRichText(str) {
-      return escapePlain(str).replace(/\r?\n/g, '<br>');
-    }
-
-    function escapeHtml(str) {
-      return formatRichText(str);
-    }
-
-    loadConfig();
-  </script>
-</body>
-</html>
+          code: fileAtts || '',
+          urls:
