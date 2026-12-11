@@ -422,7 +422,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.8 Gold Entry/TP/SL + LINE</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.10 Dual LINE Ready</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -440,7 +440,7 @@
         <div class="chips">
           <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">&#128231; อ่านเมล -&gt; @TechMgr ทำตัวง่ายสุดก่อน</span>
           <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">&#128203; เช็กอีเมล + สรุปงาน</span>
-          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD หา Entry, TP, SL และเทคนิคที่เหมาะกับสถานการณ์ตอนนี้ แล้วส่งเข้าไลน์')">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
+          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD หา Entry, TP, SL และเทคนิคที่เหมาะกับสถานการณ์ตอนนี้ แล้วส่งเข้าไลน์', { shortcutAction: true })">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
         </div>
       </div>
     </div>
@@ -716,9 +716,7 @@
         parentBox.querySelectorAll('.btn-choice').forEach(b => { b.disabled = true; });
       }
       btnEl.textContent = `✔ เลือก: ${btnEl.textContent}`;
-      document.getElementById('promptInput').value = cmdText;
-      autoResizeTextarea(document.getElementById('promptInput'));
-      await sendCommand();
+      await sendCommand({ overrideText: cmdText, keepAttachments: false });
     }
 
     async function copySavedText(idx, btnEl) {
@@ -1110,11 +1108,13 @@
       if (window.innerWidth <= 768) toggleSidebar();
     }
 
-    function runQuick(text) {
+    function runQuick(text, opts = {}) {
       const input = document.getElementById('promptInput');
-      input.value = text;
-      autoResizeTextarea(input);
-      sendCommand();
+      if (!opts.shortcutAction) {
+        input.value = text;
+        autoResizeTextarea(input);
+      }
+      sendCommand({ overrideText: text, shortcutAction: Boolean(opts.shortcutAction) });
     }
 
     function handleKeyDown(e) {
@@ -1424,9 +1424,13 @@
       return parts;
     }
 
-    async function sendCommand() {
+    async function sendCommand(opts = {}) {
       const inputEl = document.getElementById('promptInput');
-      const text = inputEl.value.trim();
+      const hasOverride = typeof opts.overrideText === 'string';
+      const isShortcut = Boolean(opts.shortcutAction);
+      const rawInputText = inputEl.value.trim();
+      const text = hasOverride ? opts.overrideText.trim() : rawInputText;
+
       if (!text && attachments.length === 0) return;
 
       const { apiKey, leadModel, mgrModel } = loadConfig();
@@ -1441,14 +1445,16 @@
       }
 
       const hasExplicitPayload = urlMatches.length > 0 || imgAtts.length > 0 || fileAtts.length > 0 || /```/.test(text);
-      const isDirectLineDispatch = wantsLineSend && (hasExplicitPayload || Boolean(lastOutputPayload.text || lastOutputPayload.code || lastOutputPayload.urls.length || lastOutputPayload.images.length) || !apiKey);
+      const isDirectLineDispatch = !isShortcut && wantsLineSend && (hasExplicitPayload || Boolean(lastOutputPayload.text || lastOutputPayload.code || lastOutputPayload.urls.length || lastOutputPayload.images.length) || !apiKey);
       const needGmail = !wantsLineSend && /อีเมล|เมล|email|gmail|กล่องจดหมาย|kuck15io/i.test(text);
 
       const urlBadges = urlMatches.length > 0 ? `<br><small style="color:#60a5fa;">🔗 ลิงก์: ${urlMatches.map(u => escapePlain(u)).join(', ')}</small>` : '';
       appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}${attNames ? `<br><small style="color:#93c5fd;">📎 แนบ/วางไฟล์: ${escapeHtml(attNames)}</small>` : ''}${urlBadges}`, 'boss');
 
-      inputEl.value = '';
-      autoResizeTextarea(inputEl);
+      if (!hasOverride || !isShortcut) {
+        inputEl.value = '';
+        autoResizeTextarea(inputEl);
+      }
       attachments = [];
       renderAttachments();
 
