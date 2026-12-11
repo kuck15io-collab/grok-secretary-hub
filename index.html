@@ -153,6 +153,12 @@
       color: #fff;
       font-weight: 600;
     }
+    .btn-line-short {
+      background: #047857;
+      border-color: #10b981;
+      color: #ecfdf5;
+      font-weight: 600;
+    }
     .btn-choice {
       background: #1d2b48;
       border: 1px solid #4f7cff;
@@ -416,7 +422,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.6 Paste/Drop Any File, Link &amp; Image</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.8 Gold Entry/TP/SL + LINE</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -429,12 +435,12 @@
 
     <div class="chat-area" id="chatArea">
       <div class="msg">
-        <strong>Grok Secretary</strong> &bull; <em>ก๊อปรูป/ไฟล์/ลิงก์แล้วกด Ctrl+V หรือลากวางได้ทันที + ปุ่มกดพูด + ส่งเข้า LINE</em>
-        <br><br>สวัสดีครับท่านประธาน สามารถก๊อปรูปภาพ (Copy image) หรือไฟล์แล้วกด <strong>Ctrl+V</strong> วางลงในช่องพิมพ์ได้เลยครับ หากยังติดให้ลองกดปุ่ม <strong>📎</strong> หรือลากไฟล์มาวางครับ
+        <strong>Grok Secretary</strong> &bull; <em>ส่ง LINE ได้ 2 แบบ: ตัวเต็ม และสรุปย่อ 4–5 บรรทัดสำหรับจอมือถือ + วางรูป/ไฟล์/ลิงก์ + ปุ่มกดพูด</em>
+        <br><br>สวัสดีครับท่านประธาน กดวางรูป/ไฟล์/ลิงก์ หรือกดไมโครโฟนได้ทันที และใต้คำตอบมีปุ่มส่งเข้า LINE ทั้งแบบ <strong>ตัวเต็ม</strong> และ <strong>สรุปย่อ 4–5 บรรทัด</strong> สำหรับอ่านบนมือถือครับ
         <div class="chips">
           <span class="chip" onclick="runQuick('ดึงอีเมลล่าสุดมาอ่านแล้วให้ @TechMgr แยกงานสร้าง Prompt, EA MT5, Bot ประเมินว่าอันไหนง่ายสุดทำตัวนั้นก่อน แล้วถามฉันว่าจะให้ทำงานตัวไหนต่อไหม')">&#128231; อ่านเมล -&gt; @TechMgr ทำตัวง่ายสุดก่อน</span>
           <span class="chip" onclick="runQuick('เช็กอีเมลล่าสุดใน kuck15io@gmail.com แล้วสรุปรายการงานสำคัญให้หน่อย')">&#128203; เช็กอีเมล + สรุปงาน</span>
-          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD พร้อมกลยุทธ์ MT5 แล้วส่งเข้าไลน์')">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
+          <span class="chip" onclick="runQuick('วิเคราะห์ทองคำ XAUUSD หา Entry, TP, SL และเทคนิคที่เหมาะกับสถานการณ์ตอนนี้ แล้วส่งเข้าไลน์')">&#128200; วิเคราะห์ทอง + ส่งเข้าไลน์</span>
         </div>
       </div>
     </div>
@@ -616,6 +622,25 @@
       return str;
     }
 
+    function buildMobileShortSummary(rawText) {
+      const clean = String(rawText || '')
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/^[-*•]\s*/gm, '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (clean.length === 0) return 'สรุปย่อ: ไม่มีข้อความสำหรับสรุป';
+
+      const priorityLines = clean.filter(l => /entry|tp\d*|sl|จุดเข้า|เป้าหมาย|ตัดขาดทุน|แผน|สรุป|สำคัญ|เทคนิค|bias/i.test(l));
+      const picked = (priorityLines.length >= 3 ? priorityLines : clean)
+        .slice(0, 5)
+        .map(l => (l.length > 72 ? `${l.slice(0, 69)}...` : l));
+
+      return `📱 สรุปย่อ (จอมือถือ)\n${picked.map(l => `• ${l}`).join('\n')}`;
+    }
+
     function buildQuestionChoices(replyText, remainingTracks = ['EA MT5 (MQL5)', 'Bot', 'ปรับแก้ Prompt']) {
       const choices = [];
       const text = String(replyText || '');
@@ -652,8 +677,12 @@
     function renderFullOutputCard(title, rawText, options = {}) {
       const { showCopy = true, showLine = false, choices = [] } = options;
       const cleanBlock = extractCopyableBlock(rawText);
+      const fullStr = String(rawText || '').trim();
+      const shortStr = buildMobileShortSummary(rawText);
+
       const copyIdx = savedMessages.push(cleanBlock) - 1;
-      const fullIdx = savedMessages.push(String(rawText || '').trim()) - 1;
+      const fullIdx = savedMessages.push(fullStr) - 1;
+      const shortIdx = savedMessages.push(shortStr) - 1;
 
       const safeBody = formatRichText(rawText);
       const safeCode = escapePlain(cleanBlock);
@@ -670,7 +699,8 @@
         }
       }
       if (showLine) {
-        btns.push(`<button type="button" class="btn btn-line" onclick="sendSavedMessageToLine(${fullIdx}, this)">📲 ส่งสรุปนี้เข้า LINE</button>`);
+        btns.push(`<button type="button" class="btn btn-line" onclick="sendSavedMessageToLine(${fullIdx}, this, 'ตัวเต็ม')">📲 ส่งตัวเต็มเข้า LINE</button>`);
+        btns.push(`<button type="button" class="btn btn-line-short" onclick="sendSavedMessageToLine(${shortIdx}, this, 'สรุปย่อ 4-5 บรรทัด')">📱 ส่งสรุปย่อ (4-5 บรรทัด)</button>`);
       }
 
       const actionsHtml = btns.length > 0 ? `<div class="msg-actions">${btns.join('')}</div>` : '';
@@ -794,13 +824,15 @@
       return Array.from(new Set(found));
     }
 
-    function buildLineMessages(input, hostedUrls = []) {
+    function buildLineMessages(input, hostedUrls = [], isShortMode = false) {
       const msgs = [];
       if (typeof input === 'string') {
         const cleanText = String(input || '').trim();
         const imgUrls = extractImageUrlsFromText(cleanText);
-        for (const u of imgUrls.slice(0, 2)) {
-          msgs.push({ type: 'image', originalContentUrl: u.slice(0, 2000), previewImageUrl: u.slice(0, 2000) });
+        if (!isShortMode) {
+          for (const u of imgUrls.slice(0, 2)) {
+            msgs.push({ type: 'image', originalContentUrl: u.slice(0, 2000), previewImageUrl: u.slice(0, 2000) });
+          }
         }
         if (cleanText) {
           for (let i = 0; i < cleanText.length && msgs.length < 4; i += 4800) {
@@ -813,36 +845,38 @@
       const payloadObj = input || {};
       const images = Array.isArray(payloadObj.images) ? payloadObj.images : [];
       const text = String(payloadObj.text || '').trim();
-      const code = String(payloadObj.code || '').trim();
-      const urls = Array.isArray(payloadObj.urls) ? payloadObj.urls : [];
+      const code = isShortMode ? '' : String(payloadObj.code || '').trim();
+      const urls = isShortMode ? [] : (Array.isArray(payloadObj.urls) ? payloadObj.urls : []);
 
       let hadUnhostedDataImage = false;
       let hostedIdx = 0;
 
-      for (const img of images) {
-        if (!img || msgs.length >= 4) continue;
-        if (typeof img === 'string' && /^https?:\/\//i.test(img)) {
-          msgs.push({
-            type: 'image',
-            originalContentUrl: img.slice(0, 2000),
-            previewImageUrl: img.slice(0, 2000)
-          });
-        } else if (typeof img === 'string' && img.startsWith('data:image/')) {
-          const mappedUrl = hostedUrls[hostedIdx++];
-          if (mappedUrl && /^https?:\/\//i.test(mappedUrl)) {
+      if (!isShortMode) {
+        for (const img of images) {
+          if (!img || msgs.length >= 4) continue;
+          if (typeof img === 'string' && /^https?:\/\//i.test(img)) {
             msgs.push({
               type: 'image',
-              originalContentUrl: mappedUrl.slice(0, 2000),
-              previewImageUrl: mappedUrl.slice(0, 2000)
+              originalContentUrl: img.slice(0, 2000),
+              previewImageUrl: img.slice(0, 2000)
             });
-          } else {
-            hadUnhostedDataImage = true;
+          } else if (typeof img === 'string' && img.startsWith('data:image/')) {
+            const mappedUrl = hostedUrls[hostedIdx++];
+            if (mappedUrl && /^https?:\/\//i.test(mappedUrl)) {
+              msgs.push({
+                type: 'image',
+                originalContentUrl: mappedUrl.slice(0, 2000),
+                previewImageUrl: mappedUrl.slice(0, 2000)
+              });
+            } else {
+              hadUnhostedDataImage = true;
+            }
           }
         }
       }
 
       const combinedParts = [];
-      if (hadUnhostedDataImage) {
+      if (!isShortMode && hadUnhostedDataImage) {
         combinedParts.push('🖼️ แนบรูปภาพจากเครื่องแล้ว (ยังไม่ได้แปลงเป็นลิงก์สาธารณะ https:// สำหรับ LINE Image)');
       }
       if (urls.length > 0) combinedParts.push(`🔗 ลิงก์:\n${urls.join('\n')}`);
@@ -862,18 +896,21 @@
       return msgs.slice(0, 5);
     }
 
-    async function sendToLine(input) {
+    async function sendToLine(input, options = {}) {
+      const isShortMode = Boolean(options.isShortMode);
       const { lineToken, lineTarget, lineProxy } = loadConfig();
       if (!lineToken || !lineTarget) {
         throw new Error('กรุณากรอก LINE Channel Access Token และ User ID ในหน้าตั้งค่าก่อนครับ');
       }
 
-      const explicitImages = (typeof input === 'object' && input !== null && Array.isArray(input.images))
+      const explicitImages = (!isShortMode && typeof input === 'object' && input !== null && Array.isArray(input.images))
         ? input.images
         : [];
-      const textDirectImgUrls = typeof input === 'string'
-        ? extractImageUrlsFromText(input)
-        : extractImageUrlsFromText(`${input?.text || ''} ${(input?.urls || []).join(' ')}`);
+      const textDirectImgUrls = !isShortMode
+        ? (typeof input === 'string'
+          ? extractImageUrlsFromText(input)
+          : extractImageUrlsFromText(`${input?.text || ''} ${(input?.urls || []).join(' ')}`))
+        : [];
 
       const combinedImages = Array.from(new Set([...explicitImages, ...textDirectImgUrls])).slice(0, 3);
       const rawInput = (typeof input === 'object' && input !== null)
@@ -883,7 +920,7 @@
       let hostedUrls = [];
       const dataImages = combinedImages.filter(img => typeof img === 'string' && img.startsWith('data:image/'));
 
-      if (lineProxy && dataImages.length > 0) {
+      if (!isShortMode && lineProxy && dataImages.length > 0) {
         try {
           const upRes = await callAppsScriptProxy({
             action: 'upload_line_images',
@@ -899,7 +936,7 @@
         } catch (_) {}
       }
 
-      const messages = buildLineMessages(rawInput, hostedUrls);
+      const messages = buildLineMessages(rawInput, hostedUrls, isShortMode);
       const payload = {
         to: lineTarget,
         messages,
@@ -914,7 +951,7 @@
         }
         return {
           sentImages: messages.filter(m => m.type === 'image').length,
-          missingHostedImages: dataImages.length > hostedUrls.length
+          missingHostedImages: !isShortMode && dataImages.length > hostedUrls.length
         };
       }
 
@@ -939,7 +976,7 @@
       }
       return {
         sentImages: apiMessages.filter(m => m.type === 'image').length,
-        missingHostedImages: dataImages.length > hostedUrls.length
+        missingHostedImages: !isShortMode && dataImages.length > hostedUrls.length
       };
     }
 
@@ -953,15 +990,19 @@
       }
     }
 
-    async function sendSavedMessageToLine(idx, btnEl) {
+    async function sendSavedMessageToLine(idx, btnEl, modeLabel = 'ตัวเต็ม') {
       const text = savedMessages[idx];
       if (!text) return;
       const oldLabel = btnEl.textContent;
+      const isShort = /สรุปย่อ/.test(modeLabel);
       btnEl.textContent = '⏳ กำลังส่ง...';
       btnEl.disabled = true;
       try {
-        const res = await sendToLine({ text, images: lastGeneratedImages.slice(-2) });
-        btnEl.textContent = res.missingHostedImages ? '⚠️ ส่งข้อความแล้ว (รอโฮสต์รูป)' : '✅ ส่งเข้า LINE แล้ว';
+        const res = await sendToLine(
+          isShort ? { text } : { text, images: lastGeneratedImages.slice(-2) },
+          { isShortMode: isShort }
+        );
+        btnEl.textContent = res.missingHostedImages ? '⚠️ ส่งข้อความแล้ว (รอโฮสต์รูป)' : `✅ ส่ง${modeLabel}แล้ว`;
       } catch (err) {
         btnEl.textContent = oldLabel;
         btnEl.disabled = false;
