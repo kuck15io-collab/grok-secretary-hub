@@ -138,7 +138,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.38 Mobile+HR</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.39 Mobile+HR</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -267,19 +267,25 @@
   </div>
 
   <div class="modal-backdrop" id="timeHrModal">
-    <div class="modal modal-wide" style="max-width:1080px;height:86dvh;">
+    <div class="modal modal-wide" style="max-width:1160px;height:88dvh;">
       <div class="sched-toolbar">
-        <div><h3 style="margin:0;">🧾 แก้ไขใบเวลา HR</h3><div id="timeHrStatus" style="font-size:11px;color:#93c5fd;"></div></div>
+        <div>
+          <h3 style="margin:0;">🧾 แก้ไขใบเวลา HR (แท็บแยก: TimeHR)</h3>
+          <div id="timeHrStatus" style="font-size:11px;color:#93c5fd;"></div>
+        </div>
         <div class="sched-tabs">
+          <input type="file" id="timeHrFileInput" accept="image/*,.csv,.txt,.json" style="display:none;" onchange="handleTimeHrFileUpload(event)" />
+          <button type="button" class="btn btn-primary" id="importTimeHrFileBtn" onclick="document.getElementById('timeHrFileInput').click()">📎 แนบไฟล์/รูป Time Attendance</button>
+          <button type="button" class="btn" onclick="importScheduleMonthToTimeHR(true)">📥 ดึงจาก Timesheet เดือนนี้</button>
           <button type="button" class="btn" onclick="loadTimeHRFromSheet(true)">🔄 โหลดจาก Sheet</button>
           <button type="button" class="btn" onclick="addTimeHRRow()">➕ เพิ่มวัน</button>
-          <button type="button" class="btn btn-line" id="saveTimeHrBtn" onclick="saveTimeHRToSheet()">💾 บันทึกลง Sheet</button>
+          <button type="button" class="btn btn-line" id="saveTimeHrBtn" onclick="saveTimeHRToSheet()">💾 บันทึกลงแท็บ TimeHR</button>
           <button type="button" class="btn btn-primary" onclick="closeTimeHREditModal();printTimeHRCheckSheet();">🖨️ พิมพ์เลย</button>
           <button type="button" class="btn" onclick="closeTimeHREditModal()">✕ ปิด</button>
         </div>
       </div>
       <div class="sched-table-wrap">
-        <table class="sched-table" style="min-width:760px;">
+        <table class="sched-table" style="min-width:780px;">
           <thead><tr><th>Date</th><th>From</th><th>To</th><th>Total Hours</th><th>มี OT</th><th>OT Hrs</th><th>Remark</th><th>ลบ</th></tr></thead>
           <tbody id="timeHrEditBody"></tbody>
         </table>
@@ -558,32 +564,216 @@
       w.document.write(`<html><body style="font-family:sans-serif;padding:24px;"><h2>Timesheet ${escapePlain(ym)}</h2><table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>#</th><th>วัน</th><th>ว/ด/ป</th><th>รับใคร</th><th>ต้นทาง-ปลายทาง</th><th>เวลารับ</th><th>รับกลับ</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(r.pickupTime)}</td><td>${escapePlain(r.returnInfo)}</td></tr>`).join('')}</table></body></html>`);
       w.document.close(); w.print();
     }
-    function openTimeHREditModal() { document.getElementById('timeHrModal').style.display = 'flex'; loadTimeHRFromSheet(false); }
+
+    function extractTimeRangeFromRow_(row) {
+      const pickup = String(row?.pickupTime || '').trim();
+      const ret = String(row?.returnInfo || '').trim();
+      const route = String(row?.route || '').trim();
+      const combined = `${pickup} ${ret} ${route}`;
+
+      let from = '';
+      let to = '';
+      const rangeMatch = combined.match(/(\d{1,2}[:.]\d{2})\s*[-–~ถึง]\s*(\d{1,2}[:.]\d{2})/);
+      if (rangeMatch) {
+        from = rangeMatch[1].replace(':', '.');
+        to = rangeMatch[2].replace(':', '.');
+      } else {
+        const startMatch = pickup.match(/(\d{1,2}[:.]\d{2})/);
+        if (startMatch) from = startMatch[1].replace(':', '.');
+        const endMatch = ret.match(/(\d{1,2}[:.]\d{2})/);
+        if (endMatch) to = endMatch[1].replace(':', '.');
+      }
+      if (!from) from = '06.45';
+      if (!to) to = '17.50';
+
+      const hasOt = /\bot\b|ล่วงเวลา|เกิน\s*17\.?45|ดึก|ค่ำ/i.test(combined);
+      const remarkParts = [row?.passenger, route, ret && ret !== '-' ? `กลับ: ${ret}` : ''].filter(Boolean);
+      return {
+        date: normalizeClientDate(row?.date || ''),
+        from,
+        to,
+        hasOt,
+        remark: remarkParts.join(' - ').slice(0, 120)
+      };
+    }
+
+    function buildTimeHrRowsFromSchedule_(ym) {
+      const source = (savedScheduleRows || []).filter(r => normalizeClientDate(r.date).startsWith(ym));
+      const byDate = new Map();
+      for (const r of source) {
+        const mapped = extractTimeRangeFromRow_(r);
+        if (!mapped.date) continue;
+        if (!byDate.has(mapped.date)) {
+          byDate.set(mapped.date, mapped);
+        } else {
+          const prev = byDate.get(mapped.date);
+          prev.hasOt = prev.hasOt || mapped.hasOt;
+          if (mapped.to && mapped.to > prev.to) prev.to = mapped.to;
+          if (mapped.remark && !prev.remark.includes(mapped.remark)) {
+            prev.remark = `${prev.remark} | ${mapped.remark}`.slice(0, 140);
+          }
+        }
+      }
+      return Array.from(byDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    }
+
+    async function importScheduleMonthToTimeHR(forceOverwrite = false) {
+      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
+      const statusEl = document.getElementById('timeHrStatus');
+      if (!savedScheduleRows.length) {
+        try {
+          const res = await callAppsScriptProxy({ action: 'list_schedule' });
+          if (res?.ok && Array.isArray(res.rows)) {
+            savedScheduleRows = sortScheduleRowsInPlace(res.rows.map((r, i) => ({ ...r, id: r.id || `ROW-${i}`, date: normalizeClientDate(r.date) })));
+          }
+        } catch (_) {}
+      }
+      const mapped = buildTimeHrRowsFromSchedule_(ym);
+      if (!mapped.length) {
+        if (statusEl) statusEl.textContent = `⚠️ ไม่พบข้อมูล Timesheet ในเดือน ${ym}`;
+        return;
+      }
+      if (forceOverwrite || !timeHrRows.length) {
+        timeHrRows = mapped;
+      } else {
+        const existingDates = new Set(timeHrRows.map(r => normalizeClientDate(r.date)));
+        for (const item of mapped) {
+          if (!existingDates.has(item.date)) timeHrRows.push(item);
+        }
+        timeHrRows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      }
+      localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
+      renderTimeHREditTable();
+      if (statusEl) statusEl.textContent = `✅ ดึงจาก Timesheet เดือน ${ym} แล้ว (${timeHrRows.length} วัน)`;
+    }
+
+    async function openTimeHREditModal() {
+      document.getElementById('timeHrModal').style.display = 'flex';
+      await loadTimeHRFromSheet(false);
+      if (!timeHrRows.length) {
+        await importScheduleMonthToTimeHR(true);
+      }
+    }
     function closeTimeHREditModal() { document.getElementById('timeHrModal').style.display = 'none'; }
     function addTimeHRRow() { timeHrRows.push({ date: getCurrentMonthStr() + '-01', from: '06.45', to: '17.50', hasOt: false, remark: '' }); renderTimeHREditTable(); }
     async function loadTimeHRFromSheet(showMsg = false) {
       const ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
+      const statusEl = document.getElementById('timeHrStatus');
       try {
         const cached = JSON.parse(localStorage.getItem(`grok_time_hr_${ym}`) || 'null');
         if (Array.isArray(cached) && cached.length) timeHrRows = cached;
       } catch (_) {}
       try {
-        const res = await callAppsScriptProxy({ action: 'list_time_hr', month: ym });
+        const res = await callAppsScriptProxy({ action: 'list_time_hr', month: ym, sheetName: 'TimeHR' });
         if (res?.ok && Array.isArray(res.rows) && res.rows.length) {
-          timeHrRows = res.rows;
+          timeHrRows = res.rows.map(r => ({
+            date: normalizeClientDate(r.date || ''),
+            from: String(r.from || '').trim(),
+            to: String(r.to || '').trim(),
+            hasOt: Boolean(r.hasOt),
+            remark: String(r.remark || '').trim()
+          }));
           localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
         }
-        if (showMsg) document.getElementById('timeHrStatus').textContent = `โหลด ${timeHrRows.length} วัน`;
+        if (showMsg && statusEl) statusEl.textContent = `✅ โหลดจากแท็บ TimeHR แล้ว (${timeHrRows.length} วัน)`;
       } catch (e) {
-        if (showMsg) document.getElementById('timeHrStatus').textContent = `⚠️ ${e.message}`;
+        if (showMsg && statusEl) statusEl.textContent = `⚠️ ${e.message}`;
       }
       renderTimeHREditTable();
     }
     async function saveTimeHRToSheet() {
       const ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
+      const statusEl = document.getElementById('timeHrStatus');
+      const btn = document.getElementById('saveTimeHrBtn');
       localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
-      const res = await callAppsScriptProxy({ action: 'save_time_hr', month: ym, rows: timeHrRows });
-      document.getElementById('timeHrStatus').textContent = res?.ok ? '✅ บันทึกแล้ว' : `⚠️ ${res?.error}`;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...'; }
+      try {
+        const res = await callAppsScriptProxy({ action: 'save_time_hr', month: ym, sheetName: 'TimeHR', rows: timeHrRows });
+        if (statusEl) statusEl.textContent = res?.ok ? `✅ บันทึกลงแท็บ "${res.sheetName || 'TimeHR'}" แล้ว (${timeHrRows.length} วัน)` : `⚠️ ${res?.error || 'บันทึกไม่สำเร็จ'}`;
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `⚠️ ${e.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 บันทึกลงแท็บ TimeHR'; }
+      }
+    }
+    async function handleTimeHrFileUpload(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
+      const statusEl = document.getElementById('timeHrStatus');
+      const btn = document.getElementById('importTimeHrFileBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังคีย์ข้อมูล...'; }
+      if (statusEl) statusEl.textContent = `⏳ กำลังอ่านไฟล์ ${file.name}...`;
+
+      try {
+        let parsedRows = [];
+        if (file.type.startsWith('image/')) {
+          const { apiKey, mgrModel } = loadConfig();
+          if (!apiKey) throw new Error('กรุณาใส่ OpenRouter API Key ก่อนเพื่ออ่านรูป Time Attendance');
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = reject;
+            r.readAsDataURL(file);
+          });
+          const reply = await callOpenRouter(apiKey, mgrModel, [
+            {
+              role: 'system',
+              content: `อ่านตาราง Time Attendance จากรูปภาพ แล้วแปลงเป็น JSON Array เท่านั้น รูปแบบ: [{"date":"${ym}-08","from":"06.25","to":"17.50","hasOt":false,"remark":""}] ใช้จุดคั่นชั่วโมง.นาที ห้ามมีคำอธิบายอื่น`
+            },
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: `ดึงข้อมูลเวลาเข้า-ออกและ OT ของเดือน ${ym} จากภาพนี้` },
+                { type: 'image_url', image_url: { url: dataUrl } }
+              ]
+            }
+          ], 30000);
+          const match = reply.match(/\[[\s\S]*\]/);
+          if (!match) throw new Error('AI อ่านตารางจากรูปไม่สำเร็จ');
+          parsedRows = JSON.parse(match[0]);
+        } else {
+          const rawText = (await file.text()).slice(0, 12000);
+          const { apiKey, mgrModel } = loadConfig();
+          if (!apiKey) throw new Error('กรุณาใส่ OpenRouter API Key ก่อนเพื่อแปลงไฟล์');
+          const reply = await callOpenRouter(apiKey, mgrModel, [
+            {
+              role: 'system',
+              content: `แปลงข้อมูล Time Attendance เป็น JSON Array เท่านั้น: [{"date":"${ym}-08","from":"06.25","to":"17.50","hasOt":false,"remark":""}]`
+            },
+            { role: 'user', content: rawText }
+          ], 25000);
+          const match = reply.match(/\[[\s\S]*\]/);
+          if (!match) throw new Error('แปลงไฟล์ไม่สำเร็จ');
+          parsedRows = JSON.parse(match[0]);
+        }
+
+        const normalized = (parsedRows || []).map(r => ({
+          date: normalizeClientDate(r.date || ''),
+          from: String(r.from || '').replace(':', '.').trim(),
+          to: String(r.to || '').replace(':', '.').trim(),
+          hasOt: Boolean(r.hasOt || /ot/i.test(String(r.remark || ''))),
+          remark: String(r.remark || '').trim()
+        })).filter(r => r.date || r.from || r.to);
+
+        if (!normalized.length) throw new Error('ไม่พบแถวข้อมูลในไฟล์ที่แนบ');
+
+        const mapByDate = new Map(timeHrRows.map(r => [normalizeClientDate(r.date), { ...r }]));
+        for (const item of normalized) {
+          mapByDate.set(item.date, item);
+        }
+        timeHrRows = Array.from(mapByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
+        renderTimeHREditTable();
+        await saveTimeHRToSheet();
+        if (statusEl) statusEl.textContent = `✅ คีย์จาก ${file.name} แล้ว ${normalized.length} แถว และบันทึกลงแท็บ TimeHR เรียบร้อย`;
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `⚠️ ${e.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📎 แนบไฟล์/รูป Time Attendance'; }
+      }
     }
     function parseTimeHrDotMinutes_(raw) {
       const m = String(raw || '').trim().match(/^(\d{1,2})[.:](\d{2})$/);
@@ -643,9 +833,12 @@
       let rows = [];
       try { const c = JSON.parse(localStorage.getItem(`grok_time_hr_${ym}`) || 'null'); if (Array.isArray(c) && c.length) rows = c; } catch (_) {}
       if (!rows.length) {
-        try { const res = await callAppsScriptProxy({ action: 'list_time_hr', month: ym }); if (res?.ok && Array.isArray(res.rows)) rows = res.rows; } catch (_) {}
+        try { const res = await callAppsScriptProxy({ action: 'list_time_hr', month: ym, sheetName: 'TimeHR' }); if (res?.ok && Array.isArray(res.rows)) rows = res.rows; } catch (_) {}
       }
-      if (!rows.length && Array.isArray(timeHrRows)) rows = [...timeHrRows];
+      if (!rows.length && Array.isArray(timeHrRows) && timeHrRows.length) rows = [...timeHrRows];
+      if (!rows.length) {
+        rows = buildTimeHrRowsFromSchedule_(ym);
+      }
       rows = (rows || []).filter(r => r && (r.date || r.from || r.to || r.remark)).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
       let totalHoursSum = 0, totalOtSum = 0;
