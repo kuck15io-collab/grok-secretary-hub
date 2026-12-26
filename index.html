@@ -136,7 +136,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.43 JSONP+Tabs</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.44 All-in-One</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -575,13 +575,114 @@
         </tr>`).join('');
     }
     async function parseScheduleTextWithAI() {
-      const raw = document.getElementById('schedRawInput').value.trim(), statusEl = document.getElementById('schedParseStatus');
-      if (!raw) { statusEl.textContent = 'กรุณาวางข้อความตารางงานก่อนครับ'; return; }
+      const raw = document.getElementById('schedRawInput').value.trim();
+      const statusEl = document.getElementById('schedParseStatus');
+      const btn = document.getElementById('parseSchedBtn');
+      if (!raw) {
+        statusEl.textContent = 'กรุณาวางข้อความตารางงานก่อนครับ';
+        return;
+      }
+
       const { apiKey, mgrModel } = loadConfig();
-      if (!apiKey) { statusEl.textContent = 'กรุณาใส่ OpenRouter API Key ก่อนครับ'; return; }
-      const reply = await callOpenRouter(apiKey, mgrModel, [{ role: 'system', content: 'แยกข้อความตารางงานเป็น JSON Array [{"dayName":"","date":"YYYY-MM-DD","passenger":"","route":"","pickupTime":"","returnInfo":""}] เท่านั้น' }, { role: 'user', content: raw }], 20000);
-      const m = reply.match(/\[[\s\S]*\]/);
-      if (m) { scheduleDraftRows = sortScheduleRowsInPlace(JSON.parse(m[0]).map((r, i) => normalizeScheduleRow_(r, i))); renderScheduleDraftTable(); statusEl.textContent = `✅ แปลงแล้ว ${scheduleDraftRows.length} รายการ`; }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังแปลง...'; }
+      statusEl.textContent = '⏳ กำลังแปลงข้อความเป็นตาราง...';
+
+      const fallbackParse = (text) => {
+        const months = {
+          'ม.ค.': '01', 'ก.พ.': '02', 'มี.ค.': '03', 'เม.ย.': '04', 'พ.ค.': '05', 'มิ.ย.': '06',
+          'ก.ค.': '07', 'ส.ค.': '08', 'ก.ย.': '09', 'ต.ค.': '10', 'พ.ย.': '11', 'ธ.ค.': '12'
+        };
+        const baseYm = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
+        let [year, baseMonth] = baseYm.split('-').map(Number);
+        let curDayName = '';
+        let curDate = '';
+        const out = [];
+
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const hdr = line.match(/^(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s+(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/);
+          if (hdr) {
+            curDayName = hdr[1];
+            const d = String(hdr[2]).padStart(2, '0');
+            const mNum = Number(months[hdr[3]]);
+            let y = year;
+            if (baseMonth >= 11 && mNum <= 2) y = year + 1;
+            curDate = `${y}-${String(mNum).padStart(2, '0')}-${d}`;
+            continue;
+          }
+
+          const timeMatch = line.match(/(\d{1,2}[.:]\d{2})/);
+          const pickupTime = timeMatch ? timeMatch[1].replace('.', ':') : '';
+          const paxMatch = line.match(/(คุณ[^\s/]+(?:\/คุณ[^\s]+)?|ทุกคน)/);
+          const passenger = paxMatch ? paxMatch[1] : '';
+          const hasReturn = /กลับบ้าน|รับกลับ|รอรับ/.test(line);
+          const retMatch = line.match(/[-–~]\s*(\d{1,2}[.:]\d{2})/);
+          const returnInfo = hasReturn ? (retMatch ? `${retMatch[1].replace('.', ':')} กลับบ้าน` : 'กลับบ้าน') : '-';
+
+          out.push({
+            id: `JOB-${Date.now()}-${i}`,
+            dayName: curDayName,
+            date: curDate || `${baseYm}-01`,
+            passenger,
+            route: line,
+            pickupTime,
+            returnInfo
+          });
+        }
+        return out;
+      };
+
+      try {
+        let rows = null;
+        if (apiKey) {
+          const reply = await callOpenRouter(
+            apiKey,
+            mgrModel,
+            [
+              {
+                role: 'system',
+                content: 'แยกข้อความตารางงานเป็น JSON Array [{"dayName":"","date":"YYYY-MM-DD","passenger":"","route":"","pickupTime":"","returnInfo":""}] เท่านั้น ห้ามใส่คำอธิบายหรือ markdown'
+              },
+              { role: 'user', content: raw }
+            ],
+            25000
+          );
+          const cleaned = String(reply || '').replace(/```json|```/gi, '').trim();
+          const m = cleaned.match(/\[[\s\S]*\]/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (Array.isArray(parsed) && parsed.length) rows = parsed;
+          }
+        }
+
+        if (!rows || !rows.length) {
+          rows = fallbackParse(raw);
+          statusEl.textContent = `✅ แปลงอัตโนมัติ (Auto) ได้ ${rows.length} รายการ`;
+        } else {
+          statusEl.textContent = `✅ แปลงด้วย AI ได้ ${rows.length} รายการ`;
+        }
+
+        scheduleDraftRows = sortScheduleRowsInPlace(
+          rows.map((r, i) => ({
+            id: r.id || `JOB-${Date.now()}-${i}`,
+            dayName: String(r.dayName || '').trim(),
+            date: normalizeClientDate(r.date || ''),
+            passenger: String(r.passenger || '').trim(),
+            route: String(r.route || '').trim(),
+            pickupTime: String(r.pickupTime || '').trim(),
+            returnInfo: String(r.returnInfo || '-').trim()
+          }))
+        );
+        renderScheduleDraftTable();
+      } catch (err) {
+        const rows = fallbackParse(raw);
+        scheduleDraftRows = sortScheduleRowsInPlace(rows);
+        renderScheduleDraftTable();
+        statusEl.textContent = `⚠️ AI ขัดข้อง (${err.message}) — ใช้ผลแปลงอัตโนมัติ ${rows.length} รายการแทน`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '⚡ แปลงเป็นตารางทันที (AI + Auto)'; }
+      }
     }
     async function saveScheduleDraftToSheet() {
       if (!scheduleDraftRows.length) return;
