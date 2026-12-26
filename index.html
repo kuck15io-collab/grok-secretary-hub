@@ -56,7 +56,6 @@
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn-line { background: var(--line); border-color: var(--line); color: #fff; font-weight: 600; }
     .btn-line-short { background: #047857; border-color: #10b981; color: #ecfdf5; font-weight: 600; }
-    .btn-choice { background: #1d2b48; border: 1px solid #4f7cff; color: #dbeafe; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .chat-area { flex: 1 1 auto; width: 100%; overflow-y: auto; overflow-x: hidden; padding: 18px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior-y: contain; }
     .msg { width: 100%; max-width: 960px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 14px; }
     .msg.boss { align-self: flex-end; width: auto; max-width: 720px; background: #1e293b; border-color: #334155; }
@@ -107,7 +106,7 @@
       .chat-area { padding: 12px; }
       .cal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .modal.modal-wide { resize: none; width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
-      .btn, .btn-choice { min-height: 36px; }
+      .btn { min-height: 36px; }
     }
   </style>
 </head>
@@ -138,7 +137,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.40 Mobile+HR</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.41 SheetFix</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -343,28 +342,80 @@
     }
     function loadConfig() {
       const apiKey = localStorage.getItem('or_api_key') || '', leadModel = localStorage.getItem('or_lead_model') || 'openrouter/free', mgrModel = localStorage.getItem('or_mgr_model') || 'openrouter/free';
-      const lineToken = localStorage.getItem('or_line_token') || '', lineTarget = localStorage.getItem('or_line_target') || '', lineProxy = localStorage.getItem('or_line_proxy') || '';
+      const lineToken = localStorage.getItem('or_line_token') || '', lineTarget = localStorage.getItem('or_line_target') || '', lineProxy = (localStorage.getItem('or_line_proxy') || '').trim();
       document.getElementById('apiKeyInput').value = apiKey; document.getElementById('lineTokenInput').value = lineToken; document.getElementById('lineTargetInput').value = lineTarget; document.getElementById('lineProxyInput').value = lineProxy;
       document.getElementById('modelText').textContent = `Model: ${leadModel}`;
       document.getElementById('statusText').innerHTML = apiKey ? `<span class="status-dot" style="background:var(--ok);"></span>OpenRouter Connected` : `<span class="status-dot" style="background:var(--warn);"></span>OpenRouter Key needed`;
       document.getElementById('lineStatusText').innerHTML = lineProxy ? `<span class="status-dot" style="background:var(--line);"></span>Proxy Ready` : `<span class="status-dot" style="background:var(--warn);"></span>Proxy: ยังไม่ใส่ลิงก์ /exec`;
       return { apiKey, leadModel, mgrModel, lineToken, lineTarget, lineProxy };
     }
+
+    function normalizeProxyUrl_(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(s)) {
+        return s;
+      }
+      return s;
+    }
+
     async function callAppsScriptProxy(payload) {
       const { lineProxy } = loadConfig();
-      if (!lineProxy) throw new Error('กรุณาใส่ลิงก์ Google Apps Script (/exec) ในหน้าตั้งค่าก่อนครับ');
-      const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 45000);
+      const url = normalizeProxyUrl_(lineProxy);
+      if (!url) throw new Error('กรุณาใส่ลิงก์ Google Apps Script (/exec) ในหน้าตั้งค่าก่อนครับ');
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/i.test(url)) {
+        throw new Error('URL Proxy ไม่ใช่ลิงก์ /exec ของ Google Apps Script');
+      }
+
+      const readActions = new Set(['list_schedule', 'list_time_hr', 'read_gmail']);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 45000);
+
       try {
-        const res = await fetch(lineProxy, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
+        const res = await fetch(url, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
+        });
+        const text = await res.text();
         if (!res.ok) throw new Error(`Proxy HTTP Error (${res.status})`);
-        return await res.json();
-      } catch (e) {
-        if (String(e.message).includes('Failed to fetch')) {
-          throw new Error('Failed to fetch (ตรวจ URL /exec และสิทธิ์ Anyone ใน Google Apps Script Deploy)');
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          if (/accounts\.google\.com|ServiceLogin/i.test(text)) {
+            throw new Error('Apps Script ยังไม่ได้ตั้งสิทธิ์ Who has access: Anyone');
+          }
+          throw new Error('Apps Script ตอบกลับไม่ใช่ JSON');
         }
-        throw e;
-      } finally { clearTimeout(t); }
+      } catch (postErr) {
+        if (postErr?.name === 'AbortError') {
+          throw new Error('หมดเวลารอ Apps Script (45s)');
+        }
+        if (readActions.has(payload?.action)) {
+          const qs = new URLSearchParams({
+            action: String(payload.action || ''),
+            month: String(payload.month || ''),
+            sheetName: String(payload.sheetName || ''),
+            query: String(payload.query || ''),
+            limit: String(payload.limit || '')
+          });
+          const getRes = await fetch(`${url}?${qs.toString()}`, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl.signal });
+          const getText = await getRes.text();
+          if (getRes.ok) {
+            try {
+              return JSON.parse(getText);
+            } catch (_) {}
+          }
+        }
+        throw new Error(`เชื่อมต่อ Sheet ไม่สำเร็จ (${postErr?.message || 'Failed to fetch'}) — ตรวจ URL /exec, สิทธิ์ Anyone และตัวบล็อก/VPN`);
+      } finally {
+        clearTimeout(timer);
+      }
     }
+
     async function sendToLine(text) {
       const { lineToken, lineTarget, lineProxy } = loadConfig();
       if (!lineProxy || !lineToken || !lineTarget) throw new Error('กรุณาตั้งค่า Proxy, Token และ User ID ให้ครบครับ');
@@ -528,9 +579,16 @@
         const res = await callAppsScriptProxy({ action: 'list_schedule' });
         if (!res?.ok) throw new Error(res?.error || 'โหลดไม่สำเร็จ');
         savedScheduleRows = sortScheduleRowsInPlace((res.rows || []).map((r, i) => ({ ...r, id: r.id || `ROW-${i}`, date: normalizeClientDate(r.date) })));
+        localStorage.setItem('grok_schedule_cache', JSON.stringify(savedScheduleRows));
         if (res.sheetUrl) document.getElementById('scheduleSheetLink').innerHTML = `🔗 <a href="${escapePlain(res.sheetUrl)}" target="_blank" style="color:#60a5fa;">เปิดไฟล์ Google Sheet (${escapePlain(res.sheetName || 'ตารางงาน')})</a>`;
         statusEl.textContent = `✅ โหลดจากแท็บ "${res.sheetName || 'ตารางงาน'}" แล้ว (${savedScheduleRows.length} รายการ)`;
-      } catch (err) { statusEl.textContent = `⚠️ ${err.message}`; }
+      } catch (err) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('grok_schedule_cache') || '[]');
+          if (Array.isArray(cached) && cached.length) savedScheduleRows = sortScheduleRowsInPlace(cached);
+        } catch (_) {}
+        statusEl.textContent = `⚠️ ${err.message}`;
+      }
       renderSavedScheduleViews();
     }
     function getFilteredMonthRows() {
