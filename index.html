@@ -138,7 +138,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.39 Mobile+HR</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.40 Mobile+HR</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -276,7 +276,7 @@
         <div class="sched-tabs">
           <input type="file" id="timeHrFileInput" accept="image/*,.csv,.txt,.json" style="display:none;" onchange="handleTimeHrFileUpload(event)" />
           <button type="button" class="btn btn-primary" id="importTimeHrFileBtn" onclick="document.getElementById('timeHrFileInput').click()">📎 แนบไฟล์/รูป Time Attendance</button>
-          <button type="button" class="btn" onclick="importScheduleMonthToTimeHR(true)">📥 ดึงวันที่จาก Timesheet</button>
+          <button type="button" class="btn" onclick="importScheduleMonthToTimeHR(false)">📥 ดึงจาก Timesheet เดือนนี้</button>
           <button type="button" class="btn" onclick="loadTimeHRFromSheet(true)">🔄 โหลดจาก Sheet</button>
           <button type="button" class="btn" onclick="addTimeHRRow()">➕ เพิ่มวัน</button>
           <button type="button" class="btn btn-line" id="saveTimeHrBtn" onclick="saveTimeHRToSheet()">💾 บันทึกลงแท็บ TimeHR</button>
@@ -358,6 +358,11 @@
         const res = await fetch(lineProxy, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
         if (!res.ok) throw new Error(`Proxy HTTP Error (${res.status})`);
         return await res.json();
+      } catch (e) {
+        if (String(e.message).includes('Failed to fetch')) {
+          throw new Error('Failed to fetch (ตรวจ URL /exec และสิทธิ์ Anyone ใน Google Apps Script Deploy)');
+        }
+        throw e;
       } finally { clearTimeout(t); }
     }
     async function sendToLine(text) {
@@ -404,211 +409,238 @@
     function toggleSidebar() { document.getElementById('sidebar').classList.contains('open') ? closeSidebar() : openSidebar(); }
     function tagAgent(tag) { closeSidebar(); const i = document.getElementById('promptInput'); i.value = `${tag} ${i.value}`.trimStart(); i.focus(); }
     function handleKeyDown(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCommand(); } }
-    function appendMessage(html, cls = '') { const chat = document.getElementById('chatArea'); const div = document.createElement('div'); div.className = `msg ${cls}`.trim(); div.innerHTML = html; chat.appendChild(div); chat.scrollTop = chat.scrollHeight; return div; }
-    function handleFilesSelected(e) {
-      const files = Array.from(e.target.files || []);
-      for (const f of files) {
-        const reader = new FileReader();
-        reader.onload = () => { attachments.push({ name: f.name, type: f.type, dataUrl: reader.result }); renderAttachmentsPreview(); };
-        reader.readAsDataURL(f);
+    async function ingestFiles(files) {
+      for (const f of Array.from(files || [])) {
+        if (f.type.startsWith('image/')) {
+          const r = new FileReader();
+          attachments.push({ name: f.name, kind: 'image', dataUrl: await new Promise(res => { r.onload = () => res(r.result); r.readAsDataURL(f); }) });
+        } else attachments.push({ name: f.name, kind: 'file', text: (await f.text()).slice(0, 12000) });
       }
-      e.target.value = '';
+      renderAttachments();
     }
-    function renderAttachmentsPreview() {
-      document.getElementById('attachmentsPreview').innerHTML = attachments.map((a, i) => `<span class="att-pill">📎 ${escapePlain(a.name)} <button type="button" class="btn-mini" onclick="attachments.splice(${i},1);renderAttachmentsPreview()">✕</button></span>`).join('');
+    function handleFilesSelected(e) { ingestFiles(e.target.files); e.target.value = ''; }
+    function renderAttachments() { document.getElementById('attachmentsPreview').innerHTML = attachments.map((a, i) => `<span class="att-pill">${a.kind === 'image' ? '🖼️' : '📎'} ${escapePlain(a.name)} <button type="button" onclick="attachments.splice(${i},1);renderAttachments();">✕</button></span>`).join(''); }
+    function handlePasteEvent(e) { const files = Array.from(e.clipboardData?.items || []).filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean); if (files.length) { e.preventDefault(); ingestFiles(files); } }
+    function setupDragAndDrop() {
+      const ov = document.getElementById('dropOverlay');
+      document.addEventListener('dragover', e => { e.preventDefault(); ov.classList.add('active'); });
+      document.addEventListener('dragleave', () => ov.classList.remove('active'));
+      document.addEventListener('drop', async e => { e.preventDefault(); ov.classList.remove('active'); if (e.dataTransfer?.files?.length) await ingestFiles(e.dataTransfer.files); });
     }
-    function toggleVoice() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) return alert('เบราว์เซอร์นี้ไม่รองรับการสั่งงานด้วยเสียง');
-      const btn = document.getElementById('micBtn'); const rec = new SpeechRec(); rec.lang = 'th-TH';
-      rec.onstart = () => btn.classList.add('recording'); rec.onend = () => btn.classList.remove('recording');
-      rec.onresult = (ev) => { const inp = document.getElementById('promptInput'); inp.value = `${inp.value} ${ev.results?.[0]?.[0]?.transcript || ''}`.trim(); autoResizeTextarea(inp); };
-      rec.start();
-    }
-    async function callOpenRouter(messages, modelOverride = '') {
-      const { apiKey, leadModel } = loadConfig();
-      if (!apiKey) throw new Error('กรุณาใส่ OpenRouter API Key ในหน้าตั้งค่าก่อนครับ');
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: modelOverride || leadModel || 'openrouter/free', messages })
-      });
-      if (!res.ok) throw new Error(`OpenRouter Error (${res.status})`);
-      const data = await res.json();
-      return data?.choices?.[0]?.message?.content || '';
-    }
-    async function sendCommand() {
-      const inp = document.getElementById('promptInput'); const text = inp.value.trim();
-      if (!text && !attachments.length) return;
-      appendMessage(`<strong>ท่านประธาน:</strong><br>${formatRichText(text)}`, 'boss');
-      inp.value = ''; autoResizeTextarea(inp);
-      const logEl = appendMessage('<strong>Grok Secretary</strong> กำลังประมวลผล...', 'log');
+    function toggleVoice() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return; const r = new SR(); r.lang = 'th-TH'; r.onresult = e => { document.getElementById('promptInput').value = Array.from(e.results).map(x => x[0].transcript).join(''); }; r.start(); }
+    function appendMessage(html, cls = '') { const area = document.getElementById('chatArea'), d = document.createElement('div'); d.className = `msg ${cls}`; d.innerHTML = html; area.appendChild(d); area.scrollTop = area.scrollHeight; return d; }
+    async function callOpenRouter(apiKey, model, messages, timeoutMs = 15000) {
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const userContent = [{ type: 'text', text: text || 'ช่วยวิเคราะห์ไฟล์/รูปที่แนบมา' }];
-        for (const a of attachments) if (a.type?.startsWith('image/')) userContent.push({ type: 'image_url', image_url: { url: a.dataUrl } });
-        attachments = []; renderAttachmentsPreview();
-        history.push({ role: 'user', content: userContent });
-        const reply = await callOpenRouter(history);
-        history.push({ role: 'assistant', content: reply });
-        logEl.className = 'msg'; logEl.innerHTML = renderFullOutputCard('Grok Secretary', reply, { showCopy: true, showLine: true });
-      } catch (e) { logEl.innerHTML = `<strong>[Error]</strong> ${escapeHtml(e.message)}`; }
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}`, 'HTTP-Referer': location.origin, 'X-Title': 'Grok Secretary Command Hub' }, body: JSON.stringify({ model, messages }), signal: ctrl.signal });
+        if (!res.ok) throw new Error(`OpenRouter Error (${res.status})`);
+        return (await res.json()).choices?.[0]?.message?.content || '';
+      } finally { clearTimeout(timer); }
     }
-    function runOpsEmailCheck() { document.getElementById('promptInput').value = '@OpsMgr ช่วยสรุปงานด่วนและอีเมลสำคัญวันนี้'; sendCommand(); }
-    function runChartAnalysis() { document.getElementById('promptInput').value = '@TechMgr ช่วยวิเคราะห์กราฟเทรดที่แนบมาพร้อมจุดเข้า-ออกและ SL/TP'; document.getElementById('promptInput').focus(); }
-    function runCreativeStudio() { document.getElementById('promptInput').value = '@CreativeMgr ช่วยคิดคอนเทนต์สั้น 1 คลิปสำหรับวันนี้'; sendCommand(); }
+    function buildUserContent(text, atts) { const p = [{ type: 'text', text }]; for (const a of atts) if (a.kind === 'image') p.push({ type: 'image_url', image_url: { url: a.dataUrl } }); return p; }
+    function runChartAnalysis() { if (!attachments.some(a => a.kind === 'image')) return appendMessage('<strong>[@TechMgr]</strong> แนบภาพกราฟก่อนครับ', 'log'); sendCommand({ overrideText: 'วิเคราะห์กราฟเทรดจากภาพนี้ หา Entry, TP, SL', forceTeam: '@TechMgr' }); }
+    async function runOpsEmailCheck() {
+      const logEl = appendMessage('<strong>[@OpsMgr]</strong> กำลังเช็กอีเมล...', 'log');
+      try {
+        const data = await callAppsScriptProxy({ action: 'read_gmail', query: 'in:inbox newer_than:30d', limit: 20 });
+        const emails = data.emails || [];
+        logEl.outerHTML = `<div class="msg">${renderFullOutputCard('@OpsMgr • อีเมล', `ทั้งหมด ${emails.length} เมล\n` + emails.slice(0, 8).map(m => `- ${m.subject || '(ไม่มีหัวข้อ)'}`).join('\n'), { showCopy: false, showLine: true })}</div>`;
+      } catch (e) { logEl.innerHTML = `<strong>[@OpsMgr]</strong> ${escapeHtml(e.message)}`; }
+    }
+    async function runCreativeStudio() { sendCommand({ overrideText: '@CreativeMgr ช่วยวางไอเดียคอนเทนต์ภาษาไทย', forceTeam: '@CreativeMgr' }); }
 
-    /* ===================== SCHEDULE / TIMESHEET ===================== */
-    function getCurrentMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
-    function normalizeClientDate(v) {
-      const s = String(v || '').trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s;
+    function applyScheduleModalSize() {
+      const modal = document.querySelector('#scheduleModal .modal'), btn = document.getElementById('toggleSchedSizeBtn');
+      if (!modal) return;
+      modal.classList.toggle('modal-fullscreen', scheduleIsFullscreen);
+      if (btn) btn.textContent = scheduleIsFullscreen ? '🗗 ย่อหน้าต่าง' : '⛶ เต็มจอ';
     }
+    function toggleScheduleFullscreen() { scheduleIsFullscreen = !scheduleIsFullscreen; applyScheduleModalSize(); }
+    function getCurrentMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+    function normalizeClientDate(val) {
+      const s = String(val || '').trim();
+      let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+      return s;
+    }
+    function compareScheduleRowsByDate(a, b) {
+      const da = String(a?.date || '9999-12-31'), db = String(b?.date || '9999-12-31');
+      return da !== db ? da.localeCompare(db) : String(a?.pickupTime || '').localeCompare(String(b?.pickupTime || ''));
+    }
+    function sortScheduleRowsInPlace(rows) { return (rows || []).sort(compareScheduleRowsByDate); }
+    function sortDraftByDateAndRender() { sortScheduleRowsInPlace(scheduleDraftRows); renderScheduleDraftTable(); }
     function openScheduleModal() {
-      closeSidebar(); document.getElementById('scheduleModal').style.display = 'flex';
-      const mf = document.getElementById('schedMonthFilter'); if (!mf.value) mf.value = getCurrentMonthStr();
-      switchScheduleTab('list'); loadScheduleFromSheet(false);
+      closeSidebar();
+      document.getElementById('scheduleModal').style.display = 'flex'; applyScheduleModalSize();
+      const m = document.getElementById('schedMonthFilter'); if (!m.value) m.value = getCurrentMonthStr();
+      switchScheduleTab('parse');
     }
     function closeScheduleModal() { document.getElementById('scheduleModal').style.display = 'none'; }
-    function toggleScheduleFullscreen() {
-      const modal = document.querySelector('#scheduleModal .modal');
-      scheduleIsFullscreen = !scheduleIsFullscreen;
-      modal.classList.toggle('modal-fullscreen', scheduleIsFullscreen);
-      document.getElementById('toggleSchedSizeBtn').textContent = scheduleIsFullscreen ? '🗗 ย่อหน้าต่าง' : '⛶ เต็มจอ';
-    }
     function switchScheduleTab(tab) {
       document.getElementById('schedTabParse').style.display = tab === 'parse' ? 'flex' : 'none';
-      document.getElementById('schedViewControls').style.display = tab === 'parse' ? 'none' : 'flex';
-      document.getElementById('schedListStatus').style.display = tab === 'parse' ? 'none' : 'block';
+      document.getElementById('schedViewControls').style.display = (tab === 'list' || tab === 'calendar') ? 'flex' : 'none';
+      document.getElementById('schedListStatus').style.display = (tab === 'list' || tab === 'calendar') ? 'block' : 'none';
       document.getElementById('schedTabList').style.display = tab === 'list' ? 'block' : 'none';
       document.getElementById('schedTabCal').style.display = tab === 'calendar' ? 'block' : 'none';
       document.getElementById('tabParseBtn').className = tab === 'parse' ? 'btn btn-primary' : 'btn';
       document.getElementById('tabListBtn').className = tab === 'list' ? 'btn btn-primary' : 'btn';
       document.getElementById('tabCalBtn').className = tab === 'calendar' ? 'btn btn-primary' : 'btn';
-      if (tab !== 'parse') renderSavedScheduleViews();
+      if (tab === 'list' || tab === 'calendar') loadScheduleFromSheet(false);
     }
-    function addEmptyScheduleDraftRow() {
-      scheduleDraftRows.push({ dayName: '', date: '', passenger: '', route: '', pickupTime: '', returnTime: '' });
-      document.getElementById('schedDraftWrap').style.display = 'block';
-      document.getElementById('saveScheduleBtn').style.display = 'inline-block';
-      renderScheduleDraft();
-    }
-    function sortDraftByDateAndRender() { scheduleDraftRows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))); renderScheduleDraft(); }
-    function renderScheduleDraft() {
+    function addEmptyScheduleDraftRow() { scheduleDraftRows.push({ id: `JOB-${Date.now()}-${Math.floor(Math.random()*1000)}`, dayName: '', date: getCurrentMonthStr() + '-01', passenger: '', route: '', pickupTime: '', returnInfo: '-' }); renderScheduleDraftTable(); }
+    function renderScheduleDraftTable() {
+      const wrap = document.getElementById('schedDraftWrap'), saveBtn = document.getElementById('saveScheduleBtn');
+      if (!scheduleDraftRows.length) { wrap.style.display = 'none'; saveBtn.style.display = 'none'; return; }
+      wrap.style.display = 'block'; saveBtn.style.display = 'inline-block';
       document.getElementById('schedDraftBody').innerHTML = scheduleDraftRows.map((r, i) => `
         <tr>
-          <td><input value="${escapePlain(r.dayName)}" onchange="scheduleDraftRows[${i}].dayName=this.value" /></td>
-          <td><input type="date" value="${escapePlain(normalizeClientDate(r.date))}" onchange="scheduleDraftRows[${i}].date=this.value" /></td>
-          <td><input value="${escapePlain(r.passenger)}" onchange="scheduleDraftRows[${i}].passenger=this.value" /></td>
-          <td><input value="${escapePlain(r.route)}" onchange="scheduleDraftRows[${i}].route=this.value" /></td>
-          <td><input value="${escapePlain(r.pickupTime)}" onchange="scheduleDraftRows[${i}].pickupTime=this.value" /></td>
-          <td><input value="${escapePlain(r.returnTime)}" onchange="scheduleDraftRows[${i}].returnTime=this.value" /></td>
-          <td><button type="button" class="btn btn-mini" onclick="scheduleDraftRows.splice(${i},1);renderScheduleDraft()">🗑</button></td>
+          <td><input value="${escapePlain(r.dayName)}" oninput="scheduleDraftRows[${i}].dayName=this.value" /></td>
+          <td><input type="date" value="${escapePlain(r.date)}" onchange="scheduleDraftRows[${i}].date=this.value;sortDraftByDateAndRender();" /></td>
+          <td><input value="${escapePlain(r.passenger)}" oninput="scheduleDraftRows[${i}].passenger=this.value" /></td>
+          <td><input value="${escapePlain(r.route)}" oninput="scheduleDraftRows[${i}].route=this.value" /></td>
+          <td><input value="${escapePlain(r.pickupTime)}" oninput="scheduleDraftRows[${i}].pickupTime=this.value" /></td>
+          <td><input value="${escapePlain(r.returnInfo)}" oninput="scheduleDraftRows[${i}].returnInfo=this.value" /></td>
+          <td><button type="button" class="btn btn-mini" onclick="scheduleDraftRows.splice(${i},1);renderScheduleDraftTable();">🗑️</button></td>
         </tr>`).join('');
     }
     async function parseScheduleTextWithAI() {
-      const raw = document.getElementById('schedRawInput').value.trim(); const status = document.getElementById('schedParseStatus');
-      if (!raw) return; status.textContent = '⏳ กำลังแปลงข้อความเป็นตาราง...';
-      try {
-        const reply = await callOpenRouter([{ role: 'user', content: `แปลงตารางงานเป็น JSON Array เท่านั้น คีย์: dayName, date (YYYY-MM-DD), passenger, route, pickupTime, returnTime\n\n${raw}` }], loadConfig().mgrModel);
-        const match = reply.match(/\[[\s\S]*\]/); if (!match) throw new Error('AI ไม่ส่ง JSON กลับมา');
-        scheduleDraftRows = JSON.parse(match[0]);
-        document.getElementById('schedDraftWrap').style.display = 'block';
-        document.getElementById('saveScheduleBtn').style.display = 'inline-block';
-        sortDraftByDateAndRender(); status.textContent = `✅ แปลงสำเร็จ ${scheduleDraftRows.length} รายการ`;
-      } catch (e) { status.textContent = `⚠️ ${e.message}`; }
+      const raw = document.getElementById('schedRawInput').value.trim(), statusEl = document.getElementById('schedParseStatus');
+      if (!raw) { statusEl.textContent = 'กรุณาวางข้อความตารางงานก่อนครับ'; return; }
+      const { apiKey, mgrModel } = loadConfig();
+      if (!apiKey) { statusEl.textContent = 'กรุณาใส่ OpenRouter API Key ก่อนครับ'; return; }
+      const reply = await callOpenRouter(apiKey, mgrModel, [{ role: 'system', content: 'แยกข้อความตารางงานเป็น JSON Array [{"dayName":"","date":"YYYY-MM-DD","passenger":"","route":"","pickupTime":"","returnInfo":""}] เท่านั้น' }, { role: 'user', content: raw }], 20000);
+      const m = reply.match(/\[[\s\S]*\]/);
+      if (m) { scheduleDraftRows = sortScheduleRowsInPlace(JSON.parse(m[0])); renderScheduleDraftTable(); statusEl.textContent = `✅ แปลงแล้ว ${scheduleDraftRows.length} รายการ`; }
     }
     async function saveScheduleDraftToSheet() {
-      const status = document.getElementById('schedParseStatus'); status.textContent = '⏳ กำลังบันทึกลง Google Sheet...';
-      try {
-        const res = await callAppsScriptProxy({ action: 'save_schedule', rows: scheduleDraftRows });
-        if (!res?.ok) throw new Error(res?.error || 'บันทึกไม่สำเร็จ');
-        scheduleDraftRows = []; document.getElementById('schedDraftWrap').style.display = 'none'; document.getElementById('saveScheduleBtn').style.display = 'none';
-        await loadScheduleFromSheet(false); switchScheduleTab('list');
-      } catch (e) { status.textContent = `⚠️ ${e.message}`; }
+      if (!scheduleDraftRows.length) return;
+      const res = await callAppsScriptProxy({ action: 'save_schedule', rows: scheduleDraftRows });
+      if (!res?.ok) return alert(res?.error || 'บันทึกไม่สำเร็จ');
+      scheduleDraftRows = []; renderScheduleDraftTable();
+      document.getElementById('schedParseStatus').textContent = `✅ บันทึกแล้ว ${res.savedCount} รายการ`;
     }
-    async function loadScheduleFromSheet(showMsg = false) {
-      const status = document.getElementById('schedListStatus');
+    async function loadScheduleFromSheet(forceMsg = false) {
+      const statusEl = document.getElementById('schedListStatus');
+      if (forceMsg) statusEl.textContent = '⏳ กำลังโหลดข้อมูลจาก Google Sheet...';
       try {
         const res = await callAppsScriptProxy({ action: 'list_schedule' });
-        if (res?.ok && Array.isArray(res.rows)) {
-          savedScheduleRows = res.rows.map(r => ({ ...r, date: normalizeClientDate(r.date) }));
-          localStorage.setItem('grok_schedule_cache', JSON.stringify(savedScheduleRows));
-          renderSavedScheduleViews();
-          if (showMsg) status.textContent = `✅ โหลดจากแท็บ "ตารางงาน" แล้ว (${savedScheduleRows.length} รายการ)`;
-        }
-      } catch (e) {
-        try { const cache = JSON.parse(localStorage.getItem('grok_schedule_cache') || '[]'); if (cache.length) { savedScheduleRows = cache; renderSavedScheduleViews(); } } catch (_) {}
-        status.textContent = `⚠️ ${e.message}`;
-      }
+        if (!res?.ok) throw new Error(res?.error || 'โหลดไม่สำเร็จ');
+        savedScheduleRows = sortScheduleRowsInPlace((res.rows || []).map((r, i) => ({ ...r, id: r.id || `ROW-${i}`, date: normalizeClientDate(r.date) })));
+        if (res.sheetUrl) document.getElementById('scheduleSheetLink').innerHTML = `🔗 <a href="${escapePlain(res.sheetUrl)}" target="_blank" style="color:#60a5fa;">เปิดไฟล์ Google Sheet (${escapePlain(res.sheetName || 'ตารางงาน')})</a>`;
+        statusEl.textContent = `✅ โหลดจากแท็บ "${res.sheetName || 'ตารางงาน'}" แล้ว (${savedScheduleRows.length} รายการ)`;
+      } catch (err) { statusEl.textContent = `⚠️ ${err.message}`; }
+      renderSavedScheduleViews();
     }
     function getFilteredMonthRows() {
-      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
-      return (savedScheduleRows || []).filter(r => String(r.date || '').startsWith(ym)).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      const ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
+      return sortScheduleRowsInPlace(savedScheduleRows.filter(r => normalizeClientDate(r.date).startsWith(ym)));
     }
     function renderSavedScheduleViews() {
-      const rows = getFilteredMonthRows();
-      document.getElementById('schedSavedListBody').innerHTML = rows.map((r, i) => `
-        <tr><td>${i + 1}</td><td>${escapePlain(r.dayName || '')}</td><td>${escapePlain(r.date || '')}</td><td>${escapePlain(r.passenger || '')}</td><td>${escapePlain(r.route || '')}</td><td>${escapePlain(r.pickupTime || '')}</td><td>${escapePlain(r.returnTime || '')}</td><td>-</td></tr>`).join('');
-      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
-      const [y, m] = ym.split('-').map(Number);
-      const firstDay = new Date(y, m - 1, 1).getDay(), daysInMonth = new Date(y, m, 0).getDate();
-      document.getElementById('schedCalGrid').innerHTML =
-        ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="cal-head">${d}</div>`).join('') +
-        Array.from({ length: firstDay }, () => `<div class="cal-cell empty"></div>`).join('') +
-        Array.from({ length: daysInMonth }, (_, i) => {
-          const dStr = `${ym}-${String(i + 1).padStart(2, '0')}`;
-          const dayJobs = rows.filter(r => r.date === dStr);
-          return `<div class="cal-cell"><div class="cal-day-num">${i + 1}</div>${dayJobs.map(j => `<div class="cal-job-pill">${escapePlain(j.pickupTime || '')} ${escapePlain(j.passenger || '')}</div>`).join('')}</div>`;
-        }).join('');
+      const rows = getFilteredMonthRows(), ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
+      document.getElementById('schedSavedListBody').innerHTML = rows.length
+        ? rows.map((r, i) => `<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(r.pickupTime)}</td><td>${escapePlain(r.returnInfo)}</td><td><button type="button" class="btn btn-mini" onclick="scheduleDraftRows.push({...savedScheduleRows[${savedScheduleRows.indexOf(r)}]});switchScheduleTab('parse');renderScheduleDraftTable();">✏️</button></td></tr>`).join('')
+        : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">ไม่มีรายการในเดือน ${escapePlain(ym)}</td></tr>`;
+      const [y, m] = ym.split('-').map(Number), firstDay = new Date(y, m - 1, 1).getDay(), daysInMonth = new Date(y, m, 0).getDate(), byDate = new Map();
+      for (const r of rows) { const k = normalizeClientDate(r.date); if (!byDate.has(k)) byDate.set(k, []); byDate.get(k).push(r); }
+      let html = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(d => `<div class="cal-head">${d}</div>`).join('');
+      for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const pills = (byDate.get(key) || []).map(j => `<div class="cal-job-pill"><strong>${escapePlain(j.pickupTime||'-')}</strong> ${escapePlain(j.passenger)}<br>${escapePlain(j.route)}</div>`).join('');
+        html += `<div class="cal-cell"><div class="cal-day-num">${d}</div>${pills}</div>`;
+      }
+      document.getElementById('schedCalGrid').innerHTML = html;
     }
     async function syncMonthScheduleToGoogleCalendar() {
-      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
-      const status = document.getElementById('schedListStatus');
-      try { const res = await callAppsScriptProxy({ action: 'sync_calendar', month: ym, rows: getFilteredMonthRows() }); status.textContent = res?.ok ? `✅ ซิงก์เข้า Google Calendar แล้ว` : `⚠️ ${res?.error || 'ซิงก์ไม่สำเร็จ'}`; } catch (e) { status.textContent = `⚠️ ${e.message}`; }
+      const rows = getFilteredMonthRows(); if (!rows.length) return alert('ไม่มีรายการในเดือนนี้ครับ');
+      const res = await callAppsScriptProxy({ action: 'sync_calendar', rows, reminderMinutes: 60 });
+      document.getElementById('schedListStatus').textContent = res?.ok ? `📅 ซิงก์ "${res.calendarName}" แล้ว (ใหม่ ${res.created} / อัปเดต ${res.updated})` : `⚠️ ${res?.error}`;
     }
     async function sendUpcomingOneHourAlertsNow() {
-      const status = document.getElementById('schedListStatus');
-      try { const res = await callAppsScriptProxy({ action: 'check_alerts' }); status.textContent = res?.ok ? `✅ เช็กแจ้งเตือนเรียบร้อย` : `⚠️ ${res?.error || 'เช็กไม่สำเร็จ'}`; } catch (e) { status.textContent = `⚠️ ${e.message}`; }
+      const { lineToken, lineTarget } = loadConfig();
+      const res = await callAppsScriptProxy({ action: 'run_line_alerts', lineToken, to: lineTarget });
+      document.getElementById('schedListStatus').textContent = res?.ok ? `⏰ เช็กแล้ว: สรุป=${res.dailySent}, เตือน 1 ชม.=${res.alertSent}` : `⚠️ ${res?.error}`;
     }
     function printMonthlyTimesheet() {
-      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
-      const rows = getFilteredMonthRows();
-      const trs = rows.map((r, i) => `<tr><td style="text-align:center;">${i + 1}</td><td style="text-align:center;">${escapePlain(r.dayName || '')}</td><td style="text-align:center;">${escapePlain(r.date || '')}</td><td>${escapePlain(r.passenger || '')}</td><td>${escapePlain(r.route || '')}</td><td style="text-align:center;">${escapePlain(r.pickupTime || '')}</td><td style="text-align:center;">${escapePlain(r.returnTime || '')}</td></tr>`).join('');
-      const w = window.open('', '_blank', 'width=960,height=720');
-      if (!w) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ Timesheet');
-      w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>Timesheet ${ym}</title><style>body{font-family:sans-serif;padding:16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:6px}</style></head><body><h2>Timesheet ${ym}</h2><table><thead><tr><th>#</th><th>วัน</th><th>ว/ด/ป</th><th>รับใคร</th><th>ต้นทาง-ปลายทาง</th><th>เวลารับ</th><th>รับกลับ</th></tr></thead><tbody>${trs || '<tr><td colspan="7" style="text-align:center;">ไม่มีข้อมูล</td></tr>'}</tbody></table><script>window.onload=function(){window.print()};<\/script></body></html>`);
-      w.document.close();
+      const ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr(), rows = getFilteredMonthRows(), w = window.open('', '_blank', 'width=960,height=720');
+      if (!w) return;
+      w.document.write(`<html><body style="font-family:sans-serif;padding:24px;"><h2>Timesheet ${escapePlain(ym)}</h2><table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>#</th><th>วัน</th><th>ว/ด/ป</th><th>รับใคร</th><th>ต้นทาง-ปลายทาง</th><th>เวลารับ</th><th>รับกลับ</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(r.pickupTime)}</td><td>${escapePlain(r.returnInfo)}</td></tr>`).join('')}</table></body></html>`);
+      w.document.close(); w.print();
     }
 
     /* ===================== TIME HR (แยกจากตารางงานชัดเจน) ===================== */
     function loadCachedTimeHrRows_(ym) {
       try { const raw = localStorage.getItem(`grok_time_hr_${ym}`); const parsed = JSON.parse(raw || 'null'); return Array.isArray(parsed) ? parsed : []; } catch (_) { return []; }
     }
-    function parseDotTimeToMinutes_(tStr) {
-      const s = String(tStr || '').replace(':', '.').trim();
-      const m = s.match(/^(\d{1,2})(?:\.(\d{1,2}))?$/);
-      if (!m) return null;
-      const hh = Number(m[1]), mm = Number((m[2] || '0').padEnd(2, '0').slice(0, 2));
-      return (isNaN(hh) || isNaN(mm)) ? null : hh * 60 + mm;
-    }
-    function calcAttendanceSheetRow_(item) {
-      const fromMin = parseDotTimeToMinutes_(item.from), toMin = parseDotTimeToMinutes_(item.to);
-      let totalHrs = (fromMin !== null && toMin !== null && toMin >= fromMin) ? Math.round(((toMin - fromMin) / 60) * 100) / 100 : 0;
-      let otHrs = 0;
-      if (item.hasOt && toMin !== null) {
-        const otStartMin = 17 * 60 + 45;
-        if (toMin > otStartMin) otHrs = Math.round(((toMin - otStartMin) / 60) * 100) / 100;
+    function extractTimeRangeFromRow_(row) {
+      const pickup = String(row?.pickupTime || '').trim();
+      const ret = String(row?.returnInfo || '').trim();
+      const route = String(row?.route || '').trim();
+      const combined = `${pickup} ${ret} ${route}`;
+      let from = '', to = '';
+      const rangeMatch = combined.match(/(\d{1,2}[:.]\d{2})\s*[-–~ถึง]\s*(\d{1,2}[:.]\d{2})/);
+      if (rangeMatch) {
+        from = rangeMatch[1].replace(':', '.');
+        to = rangeMatch[2].replace(':', '.');
+      } else {
+        const startMatch = pickup.match(/(\d{1,2}[:.]\d{2})/);
+        if (startMatch) from = startMatch[1].replace(':', '.');
+        const endMatch = ret.match(/(\d{1,2}[:.]\d{2})/);
+        if (endMatch) to = endMatch[1].replace(':', '.');
       }
-      const cleanRemark = String(item.remark || '').replace(/^OT\s*[\d.]*h?\s*/i, '').trim();
-      const remarkOut = otHrs > 0 ? `OT ${otHrs.toFixed(2)}h${cleanRemark ? ' ' + cleanRemark : ''}` : cleanRemark;
-      return { totalHrs, otHrs, remarkOut };
+      if (!from) from = '06.45';
+      if (!to) to = '17.50';
+      const hasOt = /\bot\b|ล่วงเวลา|เกิน\s*17\.?45|ดึก|ค่ำ/i.test(combined);
+      const remarkParts = [row?.passenger, route, ret && ret !== '-' ? `กลับ: ${ret}` : ''].filter(Boolean);
+      return { date: normalizeClientDate(row?.date || ''), from, to, hasOt, remark: remarkParts.join(' - ').slice(0, 120) };
+    }
+    function buildTimeHrRowsFromSchedule_(ym) {
+      const source = (savedScheduleRows || []).filter(r => normalizeClientDate(r.date).startsWith(ym));
+      const byDate = new Map();
+      for (const r of source) {
+        const mapped = extractTimeRangeFromRow_(r);
+        if (!mapped.date) continue;
+        if (!byDate.has(mapped.date)) byDate.set(mapped.date, mapped);
+        else {
+          const prev = byDate.get(mapped.date);
+          prev.hasOt = prev.hasOt || mapped.hasOt;
+          if (mapped.to && mapped.to > prev.to) prev.to = mapped.to;
+          if (mapped.remark && !prev.remark.includes(mapped.remark)) prev.remark = `${prev.remark} | ${mapped.remark}`.slice(0, 140);
+        }
+      }
+      return Array.from(byDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    }
+    async function importScheduleMonthToTimeHR(forceOverwrite = false) {
+      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
+      const statusEl = document.getElementById('timeHrStatus');
+      if (!savedScheduleRows.length) {
+        try {
+          const res = await callAppsScriptProxy({ action: 'list_schedule' });
+          if (res?.ok && Array.isArray(res.rows)) {
+            savedScheduleRows = sortScheduleRowsInPlace(res.rows.map((r, i) => ({ ...r, id: r.id || `ROW-${i}`, date: normalizeClientDate(r.date) })));
+          }
+        } catch (_) {}
+      }
+      const mapped = buildTimeHrRowsFromSchedule_(ym);
+      if (!mapped.length) { if (statusEl) statusEl.textContent = `⚠️ ไม่พบข้อมูล Timesheet ในเดือน ${ym}`; return; }
+      if (forceOverwrite || !timeHrRows.length) {
+        timeHrRows = mapped;
+      } else {
+        const existingDates = new Set(timeHrRows.map(r => normalizeClientDate(r.date)));
+        for (const item of mapped) if (!existingDates.has(item.date)) timeHrRows.push(item);
+        timeHrRows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      }
+      localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
+      renderTimeHREditTable();
+      if (statusEl) statusEl.textContent = `✅ ดึงจาก Timesheet เดือน ${ym} แล้ว (${timeHrRows.length} วัน)`;
     }
     async function openTimeHREditModal() {
       const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
       document.getElementById('timeHrModal').style.display = 'flex';
-      timeHrRows = loadCachedTimeHrRows_(ym); renderTimeHREditTable();
+      timeHrRows = loadCachedTimeHrRows_(ym);
+      renderTimeHREditTable();
       await loadTimeHRFromSheet(false);
     }
     function closeTimeHREditModal() { document.getElementById('timeHrModal').style.display = 'none'; }
@@ -617,80 +649,142 @@
       timeHrRows.push({ date: `${ym}-01`, from: '06.45', to: '17.50', hasOt: false, remark: '' });
       renderTimeHREditTable();
     }
-    function renderTimeHREditTable() {
-      let sumHrs = 0, sumOt = 0;
-      document.getElementById('timeHrEditBody').innerHTML = timeHrRows.map((item, i) => {
-        const m = calcAttendanceSheetRow_(item); sumHrs += m.totalHrs; sumOt += m.otHrs;
-        return `<tr>
-          <td><input type="date" value="${escapePlain(normalizeClientDate(item.date))}" onchange="timeHrRows[${i}].date=this.value" /></td>
-          <td><input value="${escapePlain(item.from || '')}" placeholder="06.45" onchange="timeHrRows[${i}].from=this.value;renderTimeHREditTable()" /></td>
-          <td><input value="${escapePlain(item.to || '')}" placeholder="17.50" onchange="timeHrRows[${i}].to=this.value;renderTimeHREditTable()" /></td>
-          <td style="text-align:center;">${m.totalHrs ? m.totalHrs.toFixed(2) : '0.00'}</td>
-          <td style="text-align:center;"><input type="checkbox" style="width:auto;" ${item.hasOt ? 'checked' : ''} onchange="timeHrRows[${i}].hasOt=this.checked;renderTimeHREditTable()" /></td>
-          <td style="text-align:center;">${m.otHrs.toFixed(2)}</td>
-          <td><input value="${escapePlain(item.remark || '')}" onchange="timeHrRows[${i}].remark=this.value" /></td>
-          <td><button type="button" class="btn btn-mini" onclick="timeHrRows.splice(${i},1);renderTimeHREditTable()">🗑</button></td>
-        </tr>`;
-      }).join('');
-      document.getElementById('timeHrSumDays').textContent = `Total Days: ${timeHrRows.length}D`;
-      document.getElementById('timeHrSumHours').textContent = `Total Hours: ${sumHrs.toFixed(2)} hrs`;
-      document.getElementById('timeHrSumOt').textContent = `Total OT: ${sumOt.toFixed(2)} hrs`;
-    }
     async function loadTimeHRFromSheet(showMsg = false) {
-      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
+      const ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
       const statusEl = document.getElementById('timeHrStatus');
       const cached = loadCachedTimeHrRows_(ym);
       if (cached.length && !timeHrRows.length) { timeHrRows = cached; renderTimeHREditTable(); }
       try {
         const res = await callAppsScriptProxy({ action: 'list_time_hr', month: ym, sheetName: `TimeHR_${ym}` });
         if (res?.ok && Array.isArray(res.rows) && res.rows.length) {
-          timeHrRows = res.rows.map(r => ({ date: normalizeClientDate(r.date || ''), from: String(r.from || '').trim(), to: String(r.to || '').trim(), hasOt: Boolean(r.hasOt), remark: String(r.remark || '').trim() }));
+          timeHrRows = res.rows.map(r => ({
+            date: normalizeClientDate(r.date || ''),
+            from: String(r.from || '').trim(),
+            to: String(r.to || '').trim(),
+            hasOt: Boolean(r.hasOt),
+            remark: String(r.remark || '').trim()
+          }));
           localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
-          renderTimeHREditTable();
         }
         if (showMsg && statusEl) statusEl.textContent = `✅ โหลดจาก ${res?.sheetName || `TimeHR_${ym}`} แล้ว (${timeHrRows.length} วัน)`;
-      } catch (e) { if (statusEl) statusEl.textContent = cached.length ? `⚠️ ใช้ข้อมูลที่บันทึกไว้ในเครื่อง (${e.message})` : `⚠️ ${e.message}`; }
-    }
-    async function saveTimeHRToSheet() {
-      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
-      const statusEl = document.getElementById('timeHrStatus');
-      localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
-      if (statusEl) statusEl.textContent = '⏳ กำลังบันทึกลงแท็บ TimeHR...';
-      try {
-        const res = await callAppsScriptProxy({ action: 'save_time_hr', month: ym, rows: timeHrRows });
-        if (!res?.ok) throw new Error(res?.error || 'บันทึกไม่สำเร็จ');
-        if (statusEl) statusEl.textContent = `✅ บันทึกลง ${res.sheetName || `TimeHR_${ym}`} แล้ว (${timeHrRows.length} วัน)`;
-      } catch (e) { if (statusEl) statusEl.textContent = `⚠️ เซฟในเครื่องแล้ว แต่ส่ง Sheet ไม่สำเร็จ: ${e.message}`; }
-    }
-    function importScheduleMonthToTimeHR(ask = false) {
-      if (ask && !confirm('ดึงเฉพาะ "วันที่" จากตารางงานมาตั้งค่าเวลาเริ่มงาน 06.45 - 17.50 (ไม่ทับถ้ามีวันเดิม)?')) return;
-      const existingDates = new Set(timeHrRows.map(r => normalizeClientDate(r.date)));
-      for (const r of getFilteredMonthRows()) {
-        const d = normalizeClientDate(r.date);
-        if (d && !existingDates.has(d)) { existingDates.add(d); timeHrRows.push({ date: d, from: '06.45', to: '17.50', hasOt: false, remark: '' }); }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `⚠️ ใช้ข้อมูลในเครื่องชั่วคราว (${e.message})`;
       }
-      timeHrRows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
       renderTimeHREditTable();
     }
-    async function handleTimeHrFileUpload(e) {
-      const f = e.target.files?.[0]; if (!f) return;
+    async function saveTimeHRToSheet() {
+      const ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
       const statusEl = document.getElementById('timeHrStatus');
-      if (f.name.endsWith('.json')) {
-        try { const parsed = JSON.parse(await f.text()); if (Array.isArray(parsed)) { timeHrRows = parsed; renderTimeHREditTable(); if (statusEl) statusEl.textContent = `✅ นำเข้า JSON แล้ว (${timeHrRows.length} วัน)`; } }
-        catch (_) { if (statusEl) statusEl.textContent = '⚠️ ไฟล์ JSON ไม่ถูกต้อง'; }
-        e.target.value = ''; return;
+      const btn = document.getElementById('saveTimeHrBtn');
+      localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...'; }
+      try {
+        const res = await callAppsScriptProxy({ action: 'save_time_hr', month: ym, sheetName: `TimeHR_${ym}`, rows: timeHrRows });
+        if (statusEl) statusEl.textContent = res?.ok ? `✅ บันทึกลงแท็บ "${res.sheetName || `TimeHR_${ym}`}" แล้ว (${timeHrRows.length} วัน)` : `⚠️ ${res?.error || 'บันทึกไม่สำเร็จ'}`;
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `⚠️ เซฟในเครื่องแล้ว แต่ส่ง Sheet ไม่สำเร็จ: ${e.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 บันทึกลงแท็บ TimeHR'; }
       }
-      if (statusEl) statusEl.textContent = '⏳ กำลังอ่านรูป Time Attendance ด้วย AI...';
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const reply = await callOpenRouter([{ role: 'user', content: [{ type: 'text', text: 'อ่านตาราง Time Attendance แล้วตอบเป็น JSON Array เท่านั้น คีย์: date (YYYY-MM-DD), from (เช่น 06.45), to (เช่น 17.50), hasOt (true/false), remark' }, { type: 'image_url', image_url: { url: reader.result } }] }], loadConfig().mgrModel);
-          const match = reply.match(/\[[\s\S]*\]/); if (!match) throw new Error('อ่าน JSON จากรูปไม่สำเร็จ');
-          timeHrRows = JSON.parse(match[0]); renderTimeHREditTable();
-          if (statusEl) statusEl.textContent = `✅ อ่านรูปสำเร็จ (${timeHrRows.length} วัน)`;
-        } catch (err) { if (statusEl) statusEl.textContent = `⚠️ ${err.message}`; }
-      };
-      reader.readAsDataURL(f); e.target.value = '';
+    }
+    async function handleTimeHrFileUpload(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
+      const statusEl = document.getElementById('timeHrStatus');
+      const btn = document.getElementById('importTimeHrFileBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังคีย์ข้อมูล...'; }
+      if (statusEl) statusEl.textContent = `⏳ กำลังอ่านไฟล์ ${file.name}...`;
+      try {
+        let parsedRows = [];
+        if (file.name.endsWith('.json')) {
+          parsedRows = JSON.parse(await file.text());
+        } else if (file.type.startsWith('image/')) {
+          const { apiKey, mgrModel } = loadConfig();
+          if (!apiKey) throw new Error('กรุณาใส่ OpenRouter API Key ก่อนเพื่ออ่านรูป Time Attendance');
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file);
+          });
+          const reply = await callOpenRouter(apiKey, mgrModel, [
+            { role: 'system', content: `อ่านตาราง Time Attendance จากรูปภาพ แล้วแปลงเป็น JSON Array เท่านั้น รูปแบบ: [{"date":"${ym}-08","from":"06.25","to":"17.50","hasOt":false,"remark":""}] ใช้จุดคั่นชั่วโมง.นาที ห้ามมีคำอธิบายอื่น` },
+            { role: 'user', content: [{ type: 'text', text: `ดึงข้อมูลเวลาเข้า-ออกและ OT ของเดือน ${ym} จากภาพนี้` }, { type: 'image_url', image_url: { url: dataUrl } }] }
+          ], 30000);
+          const match = reply.match(/\[[\s\S]*\]/);
+          if (!match) throw new Error('AI อ่านตารางจากรูปไม่สำเร็จ');
+          parsedRows = JSON.parse(match[0]);
+        } else {
+          const rawText = (await file.text()).slice(0, 12000);
+          const { apiKey, mgrModel } = loadConfig();
+          if (!apiKey) throw new Error('กรุณาใส่ OpenRouter API Key ก่อนเพื่อแปลงไฟล์');
+          const reply = await callOpenRouter(apiKey, mgrModel, [
+            { role: 'system', content: `แปลงข้อมูล Time Attendance เป็น JSON Array เท่านั้น: [{"date":"${ym}-08","from":"06.25","to":"17.50","hasOt":false,"remark":""}]` },
+            { role: 'user', content: rawText }
+          ], 25000);
+          const match = reply.match(/\[[\s\S]*\]/);
+          if (!match) throw new Error('แปลงไฟล์ไม่สำเร็จ');
+          parsedRows = JSON.parse(match[0]);
+        }
+        const normalized = (parsedRows || []).map(r => ({
+          date: normalizeClientDate(r.date || ''),
+          from: String(r.from || '').replace(':', '.').trim(),
+          to: String(r.to || '').replace(':', '.').trim(),
+          hasOt: Boolean(r.hasOt || /ot/i.test(String(r.remark || ''))),
+          remark: String(r.remark || '').trim()
+        })).filter(r => r.date || r.from || r.to);
+        if (!normalized.length) throw new Error('ไม่พบแถวข้อมูลในไฟล์ที่แนบ');
+        const mapByDate = new Map(timeHrRows.map(r => [normalizeClientDate(r.date), { ...r }]));
+        for (const item of normalized) mapByDate.set(item.date, item);
+        timeHrRows = Array.from(mapByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        localStorage.setItem(`grok_time_hr_${ym}`, JSON.stringify(timeHrRows));
+        renderTimeHREditTable();
+        if (statusEl) statusEl.textContent = `✅ คีย์จาก ${file.name} แล้ว ${normalized.length} แถว (กด "💾 บันทึกลงแท็บ TimeHR" เพื่อส่งขึ้น Sheet)`;
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `⚠️ ${e.message}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📎 แนบไฟล์/รูป Time Attendance'; }
+      }
+    }
+    function parseTimeHrDotMinutes_(raw) {
+      const m = String(raw || '').trim().match(/^(\d{1,2})[.:](\d{2})$/);
+      if (!m) return null;
+      const h = Number(m[1]), min = Number(m[2]);
+      return (h > 24 || min > 59) ? null : h * 60 + min;
+    }
+    function calcAttendanceSheetRow_(row) {
+      const fromMin = parseTimeHrDotMinutes_(row.from);
+      let toMin = parseTimeHrDotMinutes_(row.to);
+      const hasOt = Boolean(row.hasOt);
+      let totalHrs = 0, otHrs = 0;
+      if (fromMin !== null && toMin !== null) {
+        if (toMin <= fromMin) toMin += 24 * 60;
+        totalHrs = Math.round(((toMin - fromMin) / 60) * 100) / 100;
+        if (hasOt) otHrs = Math.round((Math.max(0, toMin - (17 * 60 + 45)) / 60) * 100) / 100;
+      } else if (hasOt && row.otHours) {
+        otHrs = Number(row.otHours) || 0; totalHrs = 10 + otHrs;
+      } else if (row.from || row.to) totalHrs = 10;
+      const baseRemark = String(row.remark || '').replace(/^OT\s*[\d.]*h?\s*/i, '').trim();
+      const remarkOut = hasOt ? (otHrs > 0 ? `OT ${otHrs.toFixed(2)}h${baseRemark ? ' ' + baseRemark : ''}` : (baseRemark || 'OT')) : baseRemark;
+      return { totalHrs, otHrs, hasOt, remarkOut };
+    }
+    function renderTimeHREditTable() {
+      let sumHrs = 0, sumOt = 0;
+      document.getElementById('timeHrEditBody').innerHTML = timeHrRows.map((r, i) => {
+        const m = calcAttendanceSheetRow_(r); sumHrs += m.totalHrs; sumOt += m.otHrs;
+        return `<tr>
+          <td><input type="date" value="${escapePlain(r.date)}" onchange="timeHrRows[${i}].date=this.value;renderTimeHREditTable();" /></td>
+          <td><input value="${escapePlain(r.from)}" oninput="timeHrRows[${i}].from=this.value;renderTimeHREditTable();" /></td>
+          <td><input value="${escapePlain(r.to)}" oninput="timeHrRows[${i}].to=this.value;renderTimeHREditTable();" /></td>
+          <td style="text-align:center;">${m.totalHrs.toFixed(2)}</td>
+          <td style="text-align:center;"><input type="checkbox" ${r.hasOt ? 'checked' : ''} onchange="timeHrRows[${i}].hasOt=this.checked;renderTimeHREditTable();" style="width:auto;" /></td>
+          <td style="text-align:center;">${m.otHrs.toFixed(2)}</td>
+          <td><input value="${escapePlain(r.remark)}" oninput="timeHrRows[${i}].remark=this.value" /></td>
+          <td><button type="button" class="btn btn-mini" onclick="timeHrRows.splice(${i},1);renderTimeHREditTable();">🗑️</button></td>
+        </tr>`;
+      }).join('');
+      document.getElementById('timeHrSumDays').textContent = `Total Days: ${timeHrRows.length}D`;
+      document.getElementById('timeHrSumHours').textContent = `Total Hours: ${sumHrs.toFixed(2)} hrs`;
+      document.getElementById('timeHrSumOt').textContent = `Total OT: ${sumOt.toFixed(2)} hrs`;
     }
     async function printTimeHRCheckSheet() {
       const ym = document.getElementById('schedMonthFilter')?.value || getCurrentMonthStr();
@@ -718,7 +812,24 @@
       w.document.close();
     }
 
-    loadConfig();
+    const TEAM_PROMPTS = { '@OpsMgr': 'คุณคือ @OpsMgr ตอบเป็นภาษาไทยกระชับ', '@TechMgr': 'คุณคือ @TechMgr ตอบเป็นภาษาไทยละเอียด', '@FinanceMgr': 'คุณคือ @FinanceMgr ตอบเป็นภาษาไทยอย่างเป็นระบบ', '@CreativeMgr': 'คุณคือ @CreativeMgr ตอบเป็นภาษาไทยสร้างสรรค์' };
+    async function sendCommand(opts = {}) {
+      const inputEl = document.getElementById('promptInput'), text = typeof opts.overrideText === 'string' ? opts.overrideText.trim() : inputEl.value.trim();
+      if (!text && !attachments.length) return;
+      const { apiKey, leadModel, mgrModel } = loadConfig(), currentAtts = [...attachments];
+      appendMessage(`<strong>ท่านประธาน (Boss)</strong><br>${escapeHtml(text)}`, 'boss');
+      if (typeof opts.overrideText !== 'string') { inputEl.value = ''; autoResizeTextarea(inputEl); }
+      attachments = []; renderAttachments();
+      if (!apiKey) return appendMessage('<strong>Grok Secretary</strong> กรุณาใส่ OpenRouter Key ก่อนครับ');
+      const logEl = appendMessage('<strong>[Grok Secretary]</strong> กำลังประมวลผล...', 'log');
+      try {
+        const agent = opts.forceTeam || Object.keys(TEAM_PROMPTS).find(t => text.includes(t));
+        const reply = await callOpenRouter(apiKey, agent ? mgrModel : leadModel, [{ role: 'system', content: TEAM_PROMPTS[agent] || 'คุณคือ Grok Secretary ตอบเป็นภาษาไทยชัดเจน' }, ...history.slice(-6), { role: 'user', content: buildUserContent(text, currentAtts) }], 25000);
+        logEl.outerHTML = `<div class="msg">${renderFullOutputCard(agent || 'Grok Secretary', reply, { showCopy: /```/.test(reply), showLine: true })}</div>`;
+        history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+      } catch (e) { logEl.innerHTML = `<strong>[แจ้งเตือน]</strong> ${escapeHtml(e.message)}`; }
+    }
+    document.addEventListener('paste', handlePasteEvent, true); setupDragAndDrop(); loadConfig();
   </script>
 </body>
 </html>
