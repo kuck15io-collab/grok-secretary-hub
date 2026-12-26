@@ -136,7 +136,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <button type="button" class="btn mobile-menu-btn" onclick="toggleSidebar()">&#9776;</button>
         <div>
-          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.44 All-in-One</span></div>
+          <div style="font-weight:700;font-size:15px;">Grok Secretary Command Hub <span style="font-size:11px;color:#93c5fd;">v3.8.45 All-in-One</span></div>
           <div style="font-size:11px;color:var(--muted);">Autonomous Multi-Agent Orchestration System</div>
         </div>
       </div>
@@ -686,10 +686,71 @@
     }
     async function saveScheduleDraftToSheet() {
       if (!scheduleDraftRows.length) return;
-      const res = await callAppsScriptProxy({ action: 'save_schedule', sheetName: 'ตารางงาน', rows: scheduleDraftRows });
-      if (!res?.ok) return alert(res?.error || 'บันทึกไม่สำเร็จ');
-      scheduleDraftRows = []; renderScheduleDraftTable();
-      document.getElementById('schedParseStatus').textContent = `✅ บันทึกลงแท็บ "ตารางงาน" แล้ว ${res.savedCount ?? ''} รายการ`;
+
+      const btn = document.getElementById('saveScheduleBtn');
+      const statusEl = document.getElementById('schedParseStatus');
+      const rowsToSave = scheduleDraftRows.map((r, i) => ({
+        ...r,
+        id: r.id || `JOB-${Date.now()}-${i}`,
+        date: normalizeClientDate(r.date || '')
+      }));
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ กำลังบันทึก Sheet + ซิงก์ Calendar...';
+      }
+      if (statusEl) {
+        statusEl.textContent = '⏳ กำลังบันทึกลงแท็บ "ตารางงาน"...';
+      }
+
+      try {
+        // 1) บันทึกลง Google Sheet
+        const saveRes = await callAppsScriptProxy({
+          action: 'save_schedule',
+          sheetName: 'ตารางงาน',
+          rows: rowsToSave
+        });
+        if (!saveRes?.ok) {
+          throw new Error(saveRes?.error || 'บันทึกลง Sheet ไม่สำเร็จ');
+        }
+
+        // 2) ซิงก์เข้า Google Calendar ต่อทันที
+        if (statusEl) {
+          statusEl.textContent = `✅ บันทึก Sheet แล้ว (${saveRes.savedCount ?? rowsToSave.length} รายการ) — กำลังซิงก์เข้า Google Calendar...`;
+        }
+
+        let calMsg = '';
+        try {
+          const calRes = await callAppsScriptProxy({
+            action: 'sync_calendar',
+            rows: rowsToSave,
+            reminderMinutes: 60
+          });
+          if (calRes?.ok) {
+            calMsg = ` | 📅 ซิงก์ Calendar "${calRes.calendarName || 'Calendar'}" แล้ว (ใหม่ ${calRes.created ?? 0} / อัปเดต ${calRes.updated ?? 0})`;
+          } else {
+            calMsg = ` | ⚠️ ซิงก์ Calendar ไม่สำเร็จ: ${calRes?.error || 'ไม่ทราบสาเหตุ'}`;
+          }
+        } catch (calErr) {
+          calMsg = ` | ⚠️ ซิงก์ Calendar ไม่สำเร็จ: ${calErr.message}`;
+        }
+
+        scheduleDraftRows = [];
+        renderScheduleDraftTable();
+        if (statusEl) {
+          statusEl.textContent = `✅ บันทึกลงแท็บ "ตารางงาน" แล้ว ${saveRes.savedCount ?? rowsToSave.length} รายการ${calMsg}`;
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `⚠️ ${err.message}`;
+        }
+        alert(err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '💾 บันทึก Sheet + ซิงก์ Calendar';
+        }
+      }
     }
     async function loadScheduleFromSheet(forceMsg = false) {
       const statusEl = document.getElementById('schedListStatus');
