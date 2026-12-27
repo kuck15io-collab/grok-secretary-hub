@@ -550,6 +550,15 @@
     }
     function toggleScheduleFullscreen() { scheduleIsFullscreen = !scheduleIsFullscreen; applyScheduleModalSize(); }
     function getCurrentMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+    function formatTimeHhMm_(raw) {
+      const s = String(raw ?? '').trim();
+      if (!s || s === '-') return s === '-' ? '-' : '';
+      const timeMatch = s.match(/(?:^|T|\s)(\d{1,2})[:.](\d{2})(?::\d{2})?(?:\s*(?:GMT|UTC|[+-]|$))/i) || s.match(/^(\d{1,2})[:.](\d{2})$/);
+      if (timeMatch) {
+        return `${String(Number(timeMatch[1])).padStart(2, '0')}:${timeMatch[2]}`;
+      }
+      return s;
+    }
     function normalizeClientDate(val) {
       if (!val) return '';
       if (val instanceof Date && !isNaN(val)) {
@@ -573,7 +582,7 @@
         date: normalizeClientDate(r?.date ?? r?.['ว/ด/ป'] ?? ''),
         passenger: String(r?.passenger ?? r?.['รับใคร'] ?? '').trim(),
         route: String(r?.route ?? r?.['จากต้นทาง-ไปปลายทางที่ไหน'] ?? '').trim(),
-        pickupTime: String(r?.pickupTime ?? r?.['เวลาที่รับ'] ?? '').trim(),
+        pickupTime: formatTimeHhMm_(r?.pickupTime ?? r?.['เวลาที่รับ'] ?? ''),
         returnInfo: String(r?.returnInfo ?? r?.['เวลารับกลับ-ปลายทาง'] ?? '-').trim()
       };
     }
@@ -644,7 +653,7 @@
         const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          const hdr = line.match(/^(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s+(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/);
+          const hdr = line.match(/^(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s+(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/);
           if (hdr) {
             curDayName = hdr[1];
             const d = String(hdr[2]).padStart(2, '0');
@@ -656,12 +665,12 @@
           }
 
           const timeMatch = line.match(/(\d{1,2}[.:]\d{2})/);
-          const pickupTime = timeMatch ? timeMatch[1].replace('.', ':') : '';
+          const pickupTime = timeMatch ? formatTimeHhMm_(timeMatch[1]) : '';
           const paxMatch = line.match(/(คุณ[^\s/]+(?:\/คุณ[^\s]+)?|ทุกคน)/);
           const passenger = paxMatch ? paxMatch[1] : '';
           const hasReturn = /กลับบ้าน|รับกลับ|รอรับ/.test(line);
           const retMatch = line.match(/[-–~]\s*(\d{1,2}[.:]\d{2})/);
-          const returnInfo = hasReturn ? (retMatch ? `${retMatch[1].replace('.', ':')} กลับบ้าน` : 'กลับบ้าน') : '-';
+          const returnInfo = hasReturn ? (retMatch ? `${formatTimeHhMm_(retMatch[1])} กลับบ้าน` : 'กลับบ้าน') : '-';
 
           out.push({
             id: `JOB-${Date.now()}-${i}`,
@@ -713,7 +722,7 @@
             date: normalizeClientDate(r.date || ''),
             passenger: String(r.passenger || '').trim(),
             route: String(r.route || '').trim(),
-            pickupTime: String(r.pickupTime || '').trim(),
+            pickupTime: formatTimeHhMm_(r.pickupTime || ''),
             returnInfo: String(r.returnInfo || '-').trim()
           }))
         );
@@ -735,7 +744,8 @@
       const rowsToSave = scheduleDraftRows.map((r, i) => ({
         ...r,
         id: r.id || `JOB-${Date.now()}-${i}`,
-        date: normalizeClientDate(r.date || '')
+        date: normalizeClientDate(r.date || ''),
+        pickupTime: formatTimeHhMm_(r.pickupTime || '')
       }));
 
       if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก Sheet + ซิงก์ Calendar...'; }
@@ -795,7 +805,7 @@
     function renderSavedScheduleViews() {
       const rows = getFilteredMonthRows(), ym = document.getElementById('schedMonthFilter').value || getCurrentMonthStr();
       document.getElementById('schedSavedListBody').innerHTML = rows.length
-        ? rows.map((r, i) => `<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(r.pickupTime)}</td><td>${escapePlain(r.returnInfo)}</td><td><button type="button" class="btn btn-mini" onclick="scheduleDraftRows.push({...savedScheduleRows[${savedScheduleRows.indexOf(r)}]});switchScheduleTab('parse');renderScheduleDraftTable();">✏️</button></td></tr>`).join('')
+        ? rows.map((r, i) => `<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(formatTimeHhMm_(r.pickupTime))}</td><td>${escapePlain(r.returnInfo)}</td><td><button type="button" class="btn btn-mini" onclick="scheduleDraftRows.push({...savedScheduleRows[${savedScheduleRows.indexOf(r)}]});switchScheduleTab('parse');renderScheduleDraftTable();">✏️</button></td></tr>`).join('')
         : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">ไม่มีรายการในแท็บ "ตารางงาน" เดือน ${escapePlain(ym)}</td></tr>`;
       const [y, m] = ym.split('-').map(Number), firstDay = new Date(y, m - 1, 1).getDay(), daysInMonth = new Date(y, m, 0).getDate(), byDate = new Map();
       for (const r of rows) { const k = normalizeClientDate(r.date); if (!byDate.has(k)) byDate.set(k, []); byDate.get(k).push(r); }
@@ -803,7 +813,7 @@
       for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const key = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        const pills = (byDate.get(key) || []).map(j => `<div class="cal-job-pill"><strong>${escapePlain(j.pickupTime||'-')}</strong> ${escapePlain(j.passenger)}<br>${escapePlain(j.route)}</div>`).join('');
+        const pills = (byDate.get(key) || []).map(j => `<div class="cal-job-pill"><strong>${escapePlain(formatTimeHhMm_(j.pickupTime)||'-')}</strong> ${escapePlain(j.passenger)}<br>${escapePlain(j.route)}</div>`).join('');
         html += `<div class="cal-cell"><div class="cal-day-num">${d}</div>${pills}</div>`;
       }
       document.getElementById('schedCalGrid').innerHTML = html;
@@ -830,7 +840,7 @@
       }
       const w = window.open('', '_blank', 'width=960,height=720');
       if (!w) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ Timesheet');
-      w.document.write(`<html><body style="font-family:sans-serif;padding:24px;"><h2>Timesheet (แท็บ: ตารางงาน) — ${escapePlain(ym)}</h2><table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>#</th><th>ลำดับวัน</th><th>ว/ด/ป</th><th>รับใคร</th><th>จากต้นทาง-ไปปลายทางที่ไหน</th><th>เวลาที่รับ</th><th>เวลารับกลับ-ปลายทาง</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(r.pickupTime)}</td><td>${escapePlain(r.returnInfo)}</td></tr>`).join('')}</table></body></html>`);
+      w.document.write(`<html><body style="font-family:sans-serif;padding:24px;"><h2>Timesheet (แท็บ: ตารางงาน) — ${escapePlain(ym)}</h2><table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>#</th><th>ลำดับวัน</th><th>ว/ด/ป</th><th>รับใคร</th><th>จากต้นทาง-ไปปลายทางที่ไหน</th><th>เวลาที่รับ</th><th>เวลารับกลับ-ปลายทาง</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapePlain(r.dayName)}</td><td>${escapePlain(r.date)}</td><td>${escapePlain(r.passenger)}</td><td>${escapePlain(r.route)}</td><td>${escapePlain(formatTimeHhMm_(r.pickupTime))}</td><td>${escapePlain(r.returnInfo)}</td></tr>`).join('')}</table></body></html>`);
       w.document.close(); w.print();
     }
 
