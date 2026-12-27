@@ -488,10 +488,19 @@
     function appendMessage(html, cls = '') { const area = document.getElementById('chatArea'), d = document.createElement('div'); d.className = `msg ${cls}`; d.innerHTML = html; area.appendChild(d); area.scrollTop = area.scrollHeight; return d; }
 
     async function callOpenRouter(apiKey, model, messages, timeoutMs = 90000) {
+      const hasImage = Array.isArray(messages) && messages.some(m =>
+        Array.isArray(m.content) && m.content.some(p => p && p.type === 'image_url')
+      );
+      const cachedFree = (cachedModels || [])
+        .filter(m => m && m.isFree && m.id && m.id !== 'google/gemma-4-31b-it:free')
+        .map(m => m.id)
+        .slice(0, 5);
+
       const candidates = Array.from(new Set([
         model || 'openrouter/free',
-        'google/gemma-4-31b-it:free',
-        'openrouter/free'
+        'openrouter/free',
+        ...cachedFree,
+        ...(hasImage ? [] : ['google/gemma-4-31b-it:free'])
       ]));
 
       let lastErr = null;
@@ -513,7 +522,9 @@
           });
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
-            throw new Error(`OpenRouter Error (${res.status}) ${errText.slice(0, 120)}`);
+            const err = new Error(`OpenRouter Error (${res.status}) ${errText.slice(0, 120)}`);
+            err.status = res.status;
+            throw err;
           }
           const json = await res.json();
           const content = json.choices?.[0]?.message?.content || '';
@@ -523,6 +534,9 @@
           lastErr = e?.name === 'AbortError'
             ? new Error(`AI ใช้เวลาตอบนานเกินกำหนด (${currentModel})`)
             : e;
+          if ((e?.status === 429 || /429|rate.?limit/i.test(String(e?.message || ''))) && i < candidates.length - 1) {
+            await new Promise(r => setTimeout(r, 900));
+          }
         } finally {
           clearTimeout(timer);
         }
@@ -653,7 +667,7 @@
         const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          const hdr = line.match(/^(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s+(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/);
+          const hdr = line.match(/^(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s+(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ.ย\.|ก\.ค\.|ส.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/);
           if (hdr) {
             curDayName = hdr[1];
             const d = String(hdr[2]).padStart(2, '0');
