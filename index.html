@@ -993,14 +993,31 @@
       let toMin = parseTimeHrDotMinutes_(row.to);
       const hasOt = Boolean(row.hasOt);
       let totalHrs = 0, otHrs = 0;
+
       if (fromMin !== null && toMin !== null) {
         if (toMin <= fromMin) toMin += 24 * 60;
-        totalHrs = Math.round(((toMin - fromMin) / 60) * 100) / 100;
+        const startShiftMin = 6 * 60;
+        const endShiftMin = 18 * 60;
+
+        if (fromMin >= startShiftMin && toMin <= endShiftMin) {
+          totalHrs = 10;
+        } else if (fromMin < startShiftMin && toMin > endShiftMin) {
+          totalHrs = Math.max(0, Math.round((((toMin - fromMin) / 60) - 1) * 100) / 100);
+        } else {
+          totalHrs = Math.round(((toMin - fromMin) / 60) * 100) / 100;
+        }
+
         if (hasOt) otHrs = Math.round((Math.max(0, toMin - (17 * 60 + 45)) / 60) * 100) / 100;
-      } else if (hasOt && row.otHours) { otHrs = Number(row.otHours) || 0; totalHrs = 10 + otHrs; }
-      else if (row.from || row.to) totalHrs = 10;
-      const baseRemark = String(row.remark || '').replace(/^OT\s*[\d.]*h?\s*/i, '').trim();
-      const remarkOut = hasOt ? (otHrs > 0 ? `OT ${otHrs.toFixed(2)}h${baseRemark ? ' ' + baseRemark : ''}` : (baseRemark || 'OT')) : baseRemark;
+      } else if (hasOt && row.otHours) {
+        otHrs = Number(row.otHours) || 0;
+        totalHrs = 10 + otHrs;
+      } else if (row.from || row.to) {
+        totalHrs = 10;
+      }
+
+      const remarkOut = hasOt
+        ? (otHrs > 0 ? `OT ${otHrs.toFixed(2)}h` : 'OT')
+        : String(row.remark || '').replace(/^OT\s*[\d.]*h?\s*/i, '').trim();
       return { totalHrs, otHrs, hasOt, remarkOut };
     }
     function renderTimeHREditTable() {
