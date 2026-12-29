@@ -11,7 +11,8 @@ function buildMobileShortSummary(rawText) {
       const mainPlan = pick(/แผนหลัก.*?:\s*([^\n]+)/i);
       const isSell = /SELL/i.test(mainPlan);
       const side = isSell ? 'Sell' : (/BUY/i.test(mainPlan) ? 'Buy' : '');
-      const tech = pick(/\((Sell on Rally|Buy on Dip|Breakout|Pullback|Reversal)\)/i) || mainPlan.replace(/^[🔴🟢\s]+/, '').split('(')[0].trim();
+      const techMatch = mainPlan.match(/\(([^)]+)\)/);
+      const tech = techMatch ? techMatch[1].trim() : '';
       const entryMatches = [...text.matchAll(/Entry Zone[^:]*:\s*([0-9.,\s–\-]+)/gi)].map(m => m[1].trim().replace(/\s*-\s*/g, '–'));
       const slMatches = [...text.matchAll(/Stop Loss\s*\(SL\):\s*([0-9.,]+)/gi)].map(m => m[1].trim());
       const tpMatches = [...text.matchAll(/TP[1-3]:\s*([0-9.,\s–\-]+)/gi)].map(m => m[1].trim().replace(/\s*-\s*/g, '–'));
